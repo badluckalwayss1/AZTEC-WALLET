@@ -77,8 +77,8 @@ private data class WalletAsset(
 )
 
 private val demoAssets = listOf(
-    WalletAsset("₿", "Bitcoin", "BTC", "$8,250.00", "+2.4%"),
-    WalletAsset("◆", "Ethereum", "ETH", "$3,200.00", "+1.8%"),
+    WalletAsset("₿", "Bitcoin", "BTC", "\$8,250.00", "+2.4%"),
+    WalletAsset("◆", "Ethereum", "ETH", "\$3,200.00", "+1.8%"),
     WalletAsset("₮", "Tether", "USDT", "$1,000.00", "0.0%")
 )
 
@@ -144,7 +144,7 @@ private fun AztekDashboard(onDemoAction: (String) -> Unit) {
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "$12,450.00",
+                            text = "\$12,450.00",
                             color = White,
                             fontSize = 34.sp,
                             fontWeight = FontWeight.Bold
@@ -184,7 +184,7 @@ private fun AztekDashboard(onDemoAction: (String) -> Unit) {
                     symbol = "₿",
                     name = "Bitcoin",
                     ticker = "BTC / USDT",
-                    price = "$67,420.00",
+                    price = "\$67,420.00",
                     change = "+2.4%"
                 )
             }
@@ -194,7 +194,7 @@ private fun AztekDashboard(onDemoAction: (String) -> Unit) {
                     symbol = "◆",
                     name = "Ethereum",
                     ticker = "ETH / USDT",
-                    price = "$3,480.00",
+                    price = "\$3,480.00",
                     change = "+1.8%"
                 )
             }
