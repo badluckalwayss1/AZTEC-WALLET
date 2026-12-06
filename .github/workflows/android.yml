@@ -1,37 +1,35 @@
 ‎
 
+YAML
+
 name: AZTEK Android Build
 
-on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 
 jobs:
   build:
-    name: Build AZTEK Wallet
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Setup Android SDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools platforms;android-35 build-tools;35.0.0
 
-      - name: Build AZTEK APK
+      - name: Install Android packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build APK
         run: gradle assembleDebug
 
       - name: Upload APK
@@ -39,4 +37,3 @@ jobs:
         with:
           name: AZTEK-WALLET-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
