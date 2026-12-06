@@ -106,20 +106,23 @@ fun AztekDashboard() {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        ActionButton("Receive")
-                        ActionButton("Send")
-                    }
-                }
-            }
-
-            item {
-                Text(
-                    "My Assets",
-                    color = White,
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+                        ActionButton("Receive", Modifier.weight(1f))
+@Composable
+fun ActionButton(
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = { },
+        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Gold,
+            contentColor = Navy
+        )
+    ) {
+        Text(label, fontWeight = FontWeight.Bold)
+    }
+}
 
             item { AssetCard("₿", "Bitcoin", "BTC", "$8,250.00") }
             item { AssetCard("◆", "Ethereum", "ETH", "$3,200.00") }
