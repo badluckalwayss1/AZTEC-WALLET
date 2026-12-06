@@ -89,7 +89,7 @@ fun AztekDashboard() {
                     Spacer(Modifier.height(12.dp))
 
                     Text(
-                        "$12,450.00",
+                        "\$12,450.00",
                         color = White,
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold
@@ -126,7 +126,7 @@ fun ActionButton(
 
             item { AssetCard("₿", "Bitcoin", "BTC", "$8,250.00") }
             item { AssetCard("◆", "Ethereum", "ETH", "$3,200.00") }
-            item { AssetCard("₮", "Tether", "USDT", "$1,000.00") }
+            item { AssetCard("₮", "Tether", "USDT", "\$1,000.00") }
 
             item {
                 Text(
