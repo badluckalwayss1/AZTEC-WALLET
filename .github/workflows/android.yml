@@ -1,17 +1,3 @@
-‎YAML
-
-name: Test Android Build
-'on':
-  workflow_dispatch:
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Test
-        run: echo "YAML is working"
-
-
 YAML
 
 name: Test Android Build
