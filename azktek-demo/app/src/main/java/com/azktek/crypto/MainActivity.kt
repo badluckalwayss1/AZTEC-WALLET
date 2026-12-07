@@ -239,11 +239,11 @@ class MainActivity : ComponentActivity() {
                 },
                 bottomBar = {
                     NavigationBar(containerColor = Panel, contentColor = Color.White) {
-                        listOf("Home", "Markets", "Trade", "P2P", "Wallet").forEach { item ->
+                        listOf("Home", "Markets", "Trade", "P2P", "Wallet", "Profile").forEach { item ->
                             NavigationBarItem(
                                 selected = page == item,
                                 onClick = { page = item; notice = "" },
-                                icon = { Text(when (item) { "Home" -> "⌂"; "Markets" -> "▤"; "Trade" -> "⇄"; "P2P" -> "⇆"; else -> "▣" }, color = if (page == item) Gold else Muted) },
+                                icon = { Text(when (item) { "Home" -> "⌂"; "Markets" -> "▤"; "Trade" -> "⇄"; "P2P" -> "⇆"; "Wallet" -> "▣"; else -> "●" }, color = if (page == item) Gold else Muted) },
                                 label = { Text(item, color = if (page == item) Gold else Muted) },
                                 colors = NavigationBarItemDefaults.colors(indicatorColor = Color(0xFF34302A))
                             )
