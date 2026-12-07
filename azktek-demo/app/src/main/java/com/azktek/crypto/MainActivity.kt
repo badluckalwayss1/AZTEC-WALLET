@@ -402,9 +402,9 @@ class MainActivity : ComponentActivity() {
                                 listOf("bKash", "Nagad", "Rocket", "Upay").forEach { wallet ->
                                     val chosen = payoutWallet == wallet
                                     Card(
-                                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                        colors = CardDefaults.cardColors(containerColor = if (chosen) Color(0xFF302A16) else Panel),
-                                        onClick = { payoutWallet = wallet }
+                                        onClick = { payoutWallet = wallet },
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                        colors = CardDefaults.cardColors(containerColor = if (chosen) Color(0xFF302A16) else Panel)
                                     ) {
                                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                             RadioButton(selected = chosen, onClick = { payoutWallet = wallet }, colors = RadioButtonDefaults.colors(selectedColor = Gold))
