@@ -19,8 +19,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -28,6 +34,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -231,7 +238,7 @@ class MainActivity : ComponentActivity() {
                             Surface(onClick = { page = "Profile" }, shape = CircleShape, color = Panel, modifier = Modifier.size(42.dp)) {
                                 Box(contentAlignment = Alignment.Center) {
                                     if (profilePhoto != null) Image(profilePhoto!!.asImageBitmap(), contentDescription = "Profile picture", modifier = Modifier.fillMaxSize())
-                                    else Text(email.trim().take(1).uppercase(Locale.US).ifBlank { "U" }, color = Gold, fontWeight = FontWeight.Bold)
+                                    else AnimatedRabbitAvatar(Modifier.fillMaxSize(), 28)
                                 }
                             }
                         }
@@ -356,11 +363,13 @@ class MainActivity : ComponentActivity() {
                                 Surface(shape = CircleShape, color = Panel, modifier = Modifier.size(116.dp)) {
                                     Box(contentAlignment = Alignment.Center) {
                                         if (profilePhoto != null) Image(profilePhoto!!.asImageBitmap(), contentDescription = "Profile picture", modifier = Modifier.fillMaxSize())
-                                        else Text(email.trim().take(1).uppercase(Locale.US).ifBlank { "U" }, color = Gold, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                                        else AnimatedRabbitAvatar(Modifier.fillMaxSize(), 76)
                                     }
                                 }
                                 Spacer(Modifier.height(12.dp))
                                 OutlinedButton(onClick = { photoPicker.launch("image/*") }) { Text("Choose profile picture") }
+                                if (profilePhoto != null) TextButton(onClick = { profilePhoto = null }) { Text("Use animated rabbit avatar", color = Gold) }
+                                else Text("Your animated AZKTEK rabbit avatar", color = Gold, style = MaterialTheme.typography.bodySmall)
                                 Text(email, color = Muted, modifier = Modifier.padding(top = 8.dp))
                             }
                             Spacer(Modifier.height(24.dp))
@@ -410,6 +419,34 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    @Composable
+    fun AnimatedRabbitAvatar(modifier: Modifier = Modifier, emojiSize: Int = 64) {
+        val motion = rememberInfiniteTransition(label = "rabbit-avatar")
+        val tilt by motion.animateFloat(
+            initialValue = -8f, targetValue = 8f,
+            animationSpec = infiniteRepeatable(tween(650), repeatMode = RepeatMode.Reverse),
+            label = "rabbit-tilt"
+        )
+        val bounce by motion.animateFloat(
+            initialValue = 0f, targetValue = -5f,
+            animationSpec = infiniteRepeatable(tween(500), repeatMode = RepeatMode.Reverse),
+            label = "rabbit-bounce"
+        )
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Text(
+                "🐰",
+                fontSize = emojiSize.sp,
+                modifier = Modifier.graphicsLayer {
+                    rotationZ = tilt
+                    translationY = bounce
+                    scaleX = 1f + (kotlin.math.abs(tilt) / 100f)
+                    scaleY = 1f + (kotlin.math.abs(tilt) / 100f)
+                }
+            )
+            Text("😜", fontSize = (emojiSize / 3).sp, modifier = Modifier.align(Alignment.BottomEnd))
         }
     }
 
