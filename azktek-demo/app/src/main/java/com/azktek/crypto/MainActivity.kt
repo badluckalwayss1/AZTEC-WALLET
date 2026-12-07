@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.net.URL
@@ -119,6 +120,13 @@ class MainActivity : ComponentActivity() {
                     error = "Market data unavailable. Check your connection and try again."
                 }
                 loading = false
+            }
+        }
+
+        LaunchedEffect(signedIn) {
+            while (signedIn) {
+                delay(60_000)
+                refresh()
             }
         }
 
@@ -460,6 +468,8 @@ class MainActivity : ComponentActivity() {
                             Text(coin.symbol, color = Color.White, fontWeight = FontWeight.Bold)
                             Text(coin.name, color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
+                        PriceChart(coin.history, Modifier.width(76.dp).height(30.dp))
+                        Spacer(Modifier.width(10.dp))
                         Column(horizontalAlignment = Alignment.End) {
                             Text(money.format(coin.price), color = Color.White, fontWeight = FontWeight.SemiBold)
                             Text(String.format(Locale.US, "%+.2f%%", coin.change),
@@ -485,7 +495,8 @@ class MainActivity : ComponentActivity() {
                 val y = size.height - ((value - low) / range).toFloat() * size.height
                 if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawPath(path, color = Gold, style = Stroke(width = 4f, cap = StrokeCap.Round))
+            val rising = values.last() >= values.first()
+            drawPath(path, color = if (rising) Green else Red, style = Stroke(width = 3.5f, cap = StrokeCap.Round))
         }
     }
 }
