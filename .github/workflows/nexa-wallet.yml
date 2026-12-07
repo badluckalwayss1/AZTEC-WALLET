@@ -33,11 +33,6 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Verify Nexa source archive
-        run: unzip -t NexaWallet_Phone_CloudBuild.zip
-
-      - name: Extract Nexa Wallet source
-        run: unzip -o NexaWallet_Phone_CloudBuild.zip -d .
 
       - name: Build debug APK
         run: gradle --no-daemon clean assembleDebug
