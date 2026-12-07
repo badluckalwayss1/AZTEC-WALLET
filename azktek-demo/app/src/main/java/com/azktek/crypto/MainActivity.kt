@@ -1,9 +1,15 @@
 package com.azktek.crypto
 
 import android.os.Bundle
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -76,6 +83,12 @@ class MainActivity : ComponentActivity() {
         var sendAmount by remember { mutableStateOf("") }
         var destination by remember { mutableStateOf("") }
         var notice by remember { mutableStateOf("") }
+        var profilePhoto by remember { mutableStateOf<Bitmap?>(null) }
+        val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null) {
+                profilePhoto = try { contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
+            }
+        }
 
         fun refresh() {
             loading = true
@@ -214,19 +227,23 @@ class MainActivity : ComponentActivity() {
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("●  DEMO", color = Green, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            TextButton(onClick = { signedIn = false; coins = emptyList(); page = "Home" }) {
-                                Text("Sign out", color = Muted)
+                            Spacer(Modifier.width(8.dp))
+                            Surface(onClick = { page = "Profile" }, shape = CircleShape, color = Panel, modifier = Modifier.size(42.dp)) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    if (profilePhoto != null) Image(profilePhoto!!.asImageBitmap(), contentDescription = "Profile picture", modifier = Modifier.fillMaxSize())
+                                    else Text(email.trim().take(1).uppercase(Locale.US).ifBlank { "U" }, color = Gold, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
                 },
                 bottomBar = {
                     NavigationBar(containerColor = Panel, contentColor = Color.White) {
-                        listOf("Home", "Markets", "Trade", "Wallet").forEach { item ->
+                        listOf("Home", "Markets", "Trade", "P2P", "Wallet").forEach { item ->
                             NavigationBarItem(
                                 selected = page == item,
                                 onClick = { page = item; notice = "" },
-                                icon = { Text(when (item) { "Home" -> "⌂"; "Markets" -> "▤"; "Trade" -> "⇄"; else -> "▣" }, color = if (page == item) Gold else Muted) },
+                                icon = { Text(when (item) { "Home" -> "⌂"; "Markets" -> "▤"; "Trade" -> "⇄"; "P2P" -> "⇆"; else -> "▣" }, color = if (page == item) Gold else Muted) },
                                 label = { Text(item, color = if (page == item) Gold else Muted) },
                                 colors = NavigationBarItemDefaults.colors(indicatorColor = Color(0xFF34302A))
                             )
@@ -258,6 +275,10 @@ class MainActivity : ComponentActivity() {
                                 TextButton(onClick = { page = "Markets" }) { Text("More", color = Gold) }
                             }
                             MarketList(coins.take(6), money, onSelect = { selected = it; page = "Trade" })
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(onClick = { page = "P2P" }, modifier = Modifier.weight(1f)) { Text("P2P trading") }
+                                OutlinedButton(onClick = { page = "Help" }, modifier = Modifier.weight(1f)) { Text("Live help") }
+                            }
                             if (error.isNotBlank()) Text(error, color = Red)
                             if (coins.isEmpty() && loading) Text("Loading live market data…", color = Muted)
                         }
@@ -294,6 +315,56 @@ class MainActivity : ComponentActivity() {
                                     colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Color.White)) { Text("Sell") }
                             }
                             if (notice.isNotBlank()) Text(notice, color = Gold, modifier = Modifier.padding(top = 10.dp))
+                        }
+                        "P2P" -> {
+                            Text("P2P Marketplace", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Peer-to-peer offers • demo listings only", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Spacer(Modifier.height(12.dp))
+                            listOf(Triple("Verified demo seller", "USDT / BDT", "৳ 121.50"), Triple("AZKTEK sample offer", "USDT / BDT", "৳ 122.00"), Triple("Community demo offer", "USDT / BDT", "৳ 120.80")).forEach { offer ->
+                                Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                                    Column(Modifier.padding(14.dp)) {
+                                        Text(offer.first, color = Color.White, fontWeight = FontWeight.Bold)
+                                        Text(offer.second, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Text(offer.third, color = Gold, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                            Button(onClick = { notice = "P2P is a demo preview. No seller, escrow or payment is connected." }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("View offer") }
+                                        }
+                                    }
+                                }
+                            }
+                            Text("Real P2P trading requires verified users, escrow, dispute handling, payment integrations and compliance checks. None are connected in this demo.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            if (notice.isNotBlank()) Text(notice, color = Gold, modifier = Modifier.padding(top = 8.dp))
+                        }
+                        "Help" -> {
+                            Text("Online Live Help", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text("AZKTEK Support", color = Gold, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("Live agent connection is not configured yet.", color = Color.White)
+                                    Text("This screen is ready for a support chat service to be connected. Do not share passwords, recovery phrases or private keys.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                                    Spacer(Modifier.height(12.dp))
+                                    OutlinedButton(onClick = { notice = "Support chat service is not connected in this demo build." }, modifier = Modifier.fillMaxWidth()) { Text("Start live chat") }
+                                    if (notice.isNotBlank()) Text(notice, color = Gold, modifier = Modifier.padding(top = 8.dp))
+                                }
+                            }
+                        }
+                        "Profile" -> {
+                            Text("User Profile", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(18.dp))
+                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Surface(shape = CircleShape, color = Panel, modifier = Modifier.size(116.dp)) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        if (profilePhoto != null) Image(profilePhoto!!.asImageBitmap(), contentDescription = "Profile picture", modifier = Modifier.fillMaxSize())
+                                        else Text(email.trim().take(1).uppercase(Locale.US).ifBlank { "U" }, color = Gold, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Spacer(Modifier.height(12.dp))
+                                OutlinedButton(onClick = { photoPicker.launch("image/*") }) { Text("Choose profile picture") }
+                                Text(email, color = Muted, modifier = Modifier.padding(top = 8.dp))
+                            }
+                            Spacer(Modifier.height(24.dp))
+                            Button(onClick = { signedIn = false; coins = emptyList(); page = "Home"; email = ""; password = ""; notice = "" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Color.White)) { Text("Log out", fontWeight = FontWeight.Bold) }
                         }
                         "Wallet" -> {
                             Text("Wallet", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
