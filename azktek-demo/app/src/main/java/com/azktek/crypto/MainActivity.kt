@@ -328,7 +328,7 @@ class MainActivity : ComponentActivity() {
                             if (notice.isNotBlank()) Text(notice, color = Gold, modifier = Modifier.padding(top = 10.dp))
                         }
                         "P2P" -> {
-                            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+                            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
                             Text("P2P Marketplace", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text("Peer-to-peer offers • demo listings only", color = Muted, style = MaterialTheme.typography.bodySmall)
                             Spacer(Modifier.height(12.dp))
