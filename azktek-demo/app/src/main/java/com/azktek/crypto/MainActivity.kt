@@ -61,8 +61,12 @@ class MainActivity : ComponentActivity() {
     @Composable
     fun App() {
         var signedIn by remember { mutableStateOf(false) }
+        var authMode by remember { mutableStateOf("Sign in") }
         var email by remember { mutableStateOf("") }
         var password by remember { mutableStateOf("") }
+        var confirmPassword by remember { mutableStateOf("") }
+        var demoAccountEmail by remember { mutableStateOf("") }
+        var demoAccountPassword by remember { mutableStateOf("") }
         var coins by remember { mutableStateOf(emptyList<Coin>()) }
         var selected by remember { mutableStateOf("") }
         var loading by remember { mutableStateOf(false) }
@@ -103,31 +107,99 @@ class MainActivity : ComponentActivity() {
 
         if (!signedIn) {
             Column(
-                Modifier.fillMaxSize().background(Ink).padding(24.dp),
+                Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement = Arrangement.Center
             ) {
                 Text("AZKTEK", color = Gold, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black)
                 Text("CRYPTO", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text("Your crypto market, at a glance", color = Muted)
-                Spacer(Modifier.height(28.dp))
-                OutlinedTextField(email, { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(password, { password = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(18.dp))
-                Button(onClick = {
-                    if (email.contains("@") && password.length >= 4) {
-                        signedIn = true
-                        refresh()
-                    } else error = "Enter a valid email and password (4+ characters)."
-                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) {
-                    Text("Sign in", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(24.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf("Sign in", "Sign up").forEach { mode ->
+                        val active = authMode == mode
+                        Button(
+                            onClick = { authMode = mode; error = "" },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (active) Gold else Panel,
+                                contentColor = if (active) Ink else Color.White
+                            )
+                        ) { Text(mode, fontWeight = FontWeight.Bold) }
+                    }
                 }
-                if (error.isNotBlank()) Text(error, color = Red, modifier = Modifier.padding(top = 10.dp))
+                Spacer(Modifier.height(16.dp))
+                Text(if (authMode == "Sign up") "Create your AZKTEK demo account" else "Welcome back",
+                    color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
-                Text("Demo access only. This is not secure account authentication.", color = Muted, style = MaterialTheme.typography.bodySmall)
-            }
-        } else {
+                OutlinedTextField(
+                    email, { email = it },
+                    label = { Text("Email address") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    password, { password = it },
+                    label = { Text("Password (at least 6 characters)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                if (authMode == "Sign up") {
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        confirmPassword, { confirmPassword = it },
+                        label = { Text("Confirm password") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                }
+                Spacer(Modifier.height(18.dp))
+                Button(
+                    onClick = {
+                        val cleanEmail = email.trim().lowercase(Locale.US)
+                        if (!cleanEmail.contains("@") || !cleanEmail.substringAfter("@").contains(".")) {
+                            error = "Enter a valid email address."
+                        } else if (password.length < 6) {
+                            error = "Password must be at least 6 characters."
+                        } else if (authMode == "Sign up") {
+                            if (password != confirmPassword) {
+                                error = "Passwords do not match."
+                            } else {
+                                demoAccountEmail = cleanEmail
+                                demoAccountPassword = password
+                                authMode = "Sign in"
+                                password = ""
+                                confirmPassword = ""
+                                error = "Demo account created. Please sign in."
+                            }
+                        } else if (demoAccountEmail.isNotBlank()) {
+                            if (cleanEmail == demoAccountEmail && password == demoAccountPassword) {
+                                signedIn = true
+                                error = ""
+                                refresh()
+                            } else {
+                                error = "Email or password is incorrect for this demo account."
+                            }
+                        } else {
+                            error = "No demo account yet. Choose Sign up to create one."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                ) {
+                    Text(if (authMode == "Sign up") "Create account" else "Sign in", fontWeight = FontWeight.Bold)
+                }
+                if (error.isNotBlank()) {
+                    Text(error, color = if (error.startsWith("Demo account created")) Green else Red,
+                        modifier = Modifier.padding(top = 10.dp))
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "Demo authentication only. Your demo account exists in app memory and is lost when the app process is cleared. No real account, password security, or cloud sync is provided.",
+                    color = Muted, style = MaterialTheme.typography.bodySmall
+                )
+            }        } else {
             Scaffold(
                 containerColor = Ink,
                 topBar = {
