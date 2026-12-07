@@ -90,6 +90,9 @@ class MainActivity : ComponentActivity() {
         var sendCoin by remember { mutableStateOf("BTC") }
         var sendAmount by remember { mutableStateOf("") }
         var destination by remember { mutableStateOf("") }
+        var payoutWallet by remember { mutableStateOf("bKash") }
+        var payoutAmount by remember { mutableStateOf("") }
+        var payoutNumber by remember { mutableStateOf("") }
         var notice by remember { mutableStateOf("") }
         var profilePhoto by remember { mutableStateOf<Bitmap?>(null) }
         val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -254,11 +257,11 @@ class MainActivity : ComponentActivity() {
                 },
                 bottomBar = {
                     NavigationBar(containerColor = Panel, contentColor = Color.White) {
-                        listOf("Home", "Markets", "Trade", "P2P", "Wallet", "Profile").forEach { item ->
+                        listOf("Home", "Markets", "Trade", "P2P", "Wallet", "Payout", "Profile").forEach { item ->
                             NavigationBarItem(
                                 selected = page == item,
                                 onClick = { page = item; notice = "" },
-                                icon = { Text(when (item) { "Home" -> "⌂"; "Markets" -> "▤"; "Trade" -> "⇄"; "P2P" -> "⇆"; "Wallet" -> "▣"; else -> "●" }, color = if (page == item) Gold else Muted) },
+                                icon = { Text(when (item) { "Home" -> "⌂"; "Markets" -> "▤"; "Trade" -> "⇄"; "P2P" -> "⇆"; "Wallet" -> "▣"; "Payout" -> "৳"; else -> "●" }, color = if (page == item) Gold else Muted) },
                                 label = { Text(item, color = if (page == item) Gold else Muted) },
                                 colors = NavigationBarItemDefaults.colors(indicatorColor = Color(0xFF34302A))
                             )
@@ -390,6 +393,51 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+                        "Payout" -> {
+                            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                                Text("Payout", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                Text("Withdraw crypto to a Bangladesh mobile wallet", color = Muted, style = MaterialTheme.typography.bodySmall)
+                                Spacer(Modifier.height(14.dp))
+                                Text("Choose e-wallet", color = Color.White, fontWeight = FontWeight.Bold)
+                                listOf("bKash", "Nagad", "Rocket", "Upay").forEach { wallet ->
+                                    val chosen = payoutWallet == wallet
+                                    Card(
+                                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                        colors = CardDefaults.cardColors(containerColor = if (chosen) Color(0xFF302A16) else Panel),
+                                        onClick = { payoutWallet = wallet }
+                                    ) {
+                                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            RadioButton(selected = chosen, onClick = { payoutWallet = wallet }, colors = RadioButtonDefaults.colors(selectedColor = Gold))
+                                            Text(wallet, color = Color.White, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                OutlinedTextField(payoutNumber, { payoutNumber = it }, label = { Text("Wallet mobile number") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                Spacer(Modifier.height(10.dp))
+                                OutlinedTextField(payoutAmount, { payoutAmount = it }, label = { Text("Crypto amount (USD equivalent)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                val amountValue = payoutAmount.toDoubleOrNull()?.takeIf { it > 0.0 }
+                                val feeValue = amountValue?.times(0.015)
+                                Card(Modifier.fillMaxWidth().padding(vertical = 12.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                                    Column(Modifier.padding(14.dp)) {
+                                        Text("Payout fee: 1.5%", color = Gold, fontWeight = FontWeight.Bold)
+                                        Text("Estimated fee: ${feeValue?.let { money.format(it) } ?: "—"}", color = Color.White)
+                                        Text("Estimated payout: ${if (amountValue != null && feeValue != null) money.format(amountValue - feeValue) else "—"}", color = Color.White)
+                                    }
+                                }
+                                Button(
+                                    onClick = {
+                                        notice = if (amountValue != null && payoutNumber.isNotBlank()) {
+                                            "Demo payout preview: $payoutWallet • ${money.format(amountValue)} • 1.5% fee. No crypto was withdrawn and no wallet payment was sent."
+                                        } else "Enter a valid positive amount and wallet mobile number."
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                                ) { Text("Preview payout", fontWeight = FontWeight.Bold) }
+                                if (notice.isNotBlank()) Text(notice, color = Gold, modifier = Modifier.padding(top = 10.dp))
+                                Text("Demo only: bKash, Nagad, Rocket and Upay are selection options, not connected payment integrations. Real withdrawals require a secure backend, verified accounts, liquidity, compliance checks and provider approval.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, bottom = 20.dp))
+                            }
+                        }
                         "Profile" -> {
                             Text("User Profile", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(18.dp))
@@ -510,6 +558,12 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     fun PriceChart(values: List<Double>, modifier: Modifier = Modifier) {
+        val motion = rememberInfiniteTransition(label = "live-chart-pulse")
+        val pulse by motion.animateFloat(
+            initialValue = 0.78f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1000), repeatMode = RepeatMode.Reverse),
+            label = "chart-pulse"
+        )
         Canvas(modifier) {
             if (values.size < 2) return@Canvas
             val low = values.minOrNull() ?: return@Canvas
@@ -522,7 +576,7 @@ class MainActivity : ComponentActivity() {
                 if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
             val rising = values.last() >= values.first()
-            drawPath(path, color = if (rising) Green else Red, style = Stroke(width = 3.5f, cap = StrokeCap.Round))
+            drawPath(path, color = (if (rising) Green else Red).copy(alpha = pulse), style = Stroke(width = 3.5f, cap = StrokeCap.Round))
         }
     }
 }
