@@ -389,7 +389,6 @@ class MainActivity : ComponentActivity() {
                             Text("Demo only: bKash, Nagad, Rocket and Upay are selection options, not connected payment integrations. Real withdrawals require a secure backend, verified accounts, liquidity, compliance checks and provider approval.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, bottom = 20.dp))
                             Text("Real P2P trading requires verified users, escrow, dispute handling, payment integrations and compliance checks. None are connected in this demo.", color = Muted, style = MaterialTheme.typography.bodySmall)
                             if (notice.isNotBlank()) Text(notice, color = Gold, modifier = Modifier.padding(top = 8.dp))
-                        }
                             }
                         }
                         "Help" -> {
