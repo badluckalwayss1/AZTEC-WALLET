@@ -243,7 +243,7 @@ class MainActivity : ComponentActivity() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("●  DEMO", color = Green, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(8.dp))
-                            Surface(onClick = { page = "Profile" }, shape = CircleShape, color = Panel, modifier = Modifier.size(56.dp)) {
+                            Surface(onClick = { page = "Profile" }, shape = CircleShape, color = Panel, modifier = Modifier.offset(y = 6.dp).size(56.dp)) {
                                 Box(contentAlignment = Alignment.Center) {
                                     if (profilePhoto != null) Image(profilePhoto!!.asImageBitmap(), contentDescription = "Profile picture", modifier = Modifier.fillMaxSize())
                                     else AnimatedRabbitAvatar(Modifier.fillMaxSize(), 36)
@@ -281,6 +281,32 @@ class MainActivity : ComponentActivity() {
                                             Button(onClick = { page = target }, modifier = Modifier.weight(1f),
                                                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink),
                                                 contentPadding = PaddingValues(horizontal = 4.dp)) { Text(label, fontWeight = FontWeight.Bold) }
+                                        }
+                                    }
+                                }
+                            }
+                            if (activeCoin != null) {
+                                Card(Modifier.fillMaxWidth().padding(bottom = 14.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                                    Column(Modifier.padding(16.dp)) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Column {
+                                                Text("LIVE MARKET MOVEMENT", color = Muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                                Text("${activeCoin.name} (${activeCoin.symbol})", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                            }
+                                            TextButton(onClick = { refresh() }, enabled = !loading) { Text(if (loading) "Updating…" else "↻ Refresh", color = Gold) }
+                                        }
+                                        Spacer(Modifier.height(6.dp))
+                                        Row(verticalAlignment = Alignment.Bottom) {
+                                            Text(money.format(activeCoin.price), color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                                            Spacer(Modifier.width(10.dp))
+                                            Text(String.format(Locale.US, "%+.2f%%", activeCoin.change), color = if (activeCoin.change >= 0) Green else Red, fontWeight = FontWeight.Bold)
+                                        }
+                                        Spacer(Modifier.height(12.dp))
+                                        PriceChart(activeCoin.history, Modifier.fillMaxWidth().height(112.dp))
+                                        Spacer(Modifier.height(6.dp))
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Text("7-day price trend", color = Muted, style = MaterialTheme.typography.labelSmall)
+                                            Text("Auto-refresh every 60 sec", color = Muted, style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
                                 }
