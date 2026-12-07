@@ -33,17 +33,19 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Verify Nexa source archive
+        run: unzip -t NexaWallet_Phone_CloudBuild.zip
+
       - name: Extract Nexa Wallet source
         run: unzip -o NexaWallet_Phone_CloudBuild.zip -d .
 
       - name: Build debug APK
-        working-directory: nexa
         run: gradle --no-daemon clean assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Nexa-Wallet-debug-APK
-          path: nexa/app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
