@@ -195,6 +195,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     fun PriceChart(values: List<Double>, modifier: Modifier = Modifier) {
+        val lineColor = MaterialTheme.colorScheme.primary
         Canvas(modifier) {
             if (values.size < 2) return@Canvas
             val low = values.minOrNull() ?: return@Canvas
@@ -206,7 +207,7 @@ class MainActivity : ComponentActivity() {
                 val y = size.height - ((value - low) / range).toFloat() * size.height
                 if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawPath(path, color = MaterialTheme.colorScheme.primary, style = Stroke(width = 4f, cap = StrokeCap.Round))
+            drawPath(path, color = lineColor, style = Stroke(width = 4f, cap = StrokeCap.Round))
         }
     }
 }
