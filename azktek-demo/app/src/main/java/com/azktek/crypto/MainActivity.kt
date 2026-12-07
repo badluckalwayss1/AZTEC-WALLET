@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     fun App() {
         var signedIn by remember { mutableStateOf(false) }
-        var authMode by remember { mutableStateOf("Sign in") }
+        var authMode by remember { mutableStateOf("Sign up") }
         var email by remember { mutableStateOf("") }
         var password by remember { mutableStateOf("") }
         var confirmPassword by remember { mutableStateOf("") }
