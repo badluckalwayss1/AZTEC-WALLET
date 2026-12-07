@@ -232,7 +232,7 @@ class MainActivity : ComponentActivity() {
                 containerColor = Ink,
                 topBar = {
                     Row(
-                        Modifier.fillMaxWidth().background(Ink).padding(horizontal = 18.dp, vertical = 14.dp),
+                        Modifier.fillMaxWidth().background(Ink).padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -243,10 +243,10 @@ class MainActivity : ComponentActivity() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("●  DEMO", color = Green, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.width(8.dp))
-                            Surface(onClick = { page = "Profile" }, shape = CircleShape, color = Panel, modifier = Modifier.size(42.dp)) {
+                            Surface(onClick = { page = "Profile" }, shape = CircleShape, color = Panel, modifier = Modifier.size(56.dp)) {
                                 Box(contentAlignment = Alignment.Center) {
                                     if (profilePhoto != null) Image(profilePhoto!!.asImageBitmap(), contentDescription = "Profile picture", modifier = Modifier.fillMaxSize())
-                                    else AnimatedRabbitAvatar(Modifier.fillMaxSize(), 28)
+                                    else AnimatedRabbitAvatar(Modifier.fillMaxSize(), 36)
                                 }
                             }
                         }
