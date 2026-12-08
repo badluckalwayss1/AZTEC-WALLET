@@ -57,7 +57,7 @@ app.get("/health", async (_req, res) => {
 });
 
 app.get("/v1/feature-status", (_req, res) => res.json({
-  marketData: true, accountProfile: true, ledgerRead: false, spotTrading: false,
+  marketData: true, accountProfile: true, eligibilityCheck: true, ledgerRead: false, spotTrading: false,
   deposits: false, withdrawals: false, payouts: false, p2p: false,
   reason: "Execution and money movement stay disabled until approved providers, custody, liquidity, compliance, and operational controls are integrated and tested."
 }));
@@ -70,6 +70,60 @@ app.get("/v1/me", requireAuth, async (req: AuthedRequest, res) => {
     [uid, email]
   );
   res.json({ uid, email, emailVerified: Boolean(req.user!.email_verified) });
+});
+
+// Residence and KYC data are written only by a trusted compliance integration or
+// authorized operations process. Never accept country/KYC claims from the mobile client.
+app.get("/v1/eligibility", requireAuth, async (req: AuthedRequest, res) => {
+  if (!pool) {
+    res.status(503).json({ error: "compliance_database_unavailable" });
+    return;
+  }
+  try {
+    const result = await pool.query(
+      "SELECT residence_country, kyc_status, sanctions_status FROM compliance_profiles WHERE firebase_uid = $1",
+      [req.user!.uid]
+    );
+    if (result.rowCount === 0) {
+      res.json({
+        marketAccessEligible: false, tradingEnabled: false,
+        status: "verification_required", reason: "Verified residence and KYC records are required."
+      });
+      return;
+    }
+    const profile = result.rows[0] as {
+      residence_country: string; kyc_status: string; sanctions_status: string;
+    };
+    const country = String(profile.residence_country).toUpperCase();
+    const approvedCountries = new Set(
+      (process.env.ELIGIBLE_COUNTRIES ?? "").split(",").map(v => v.trim().toUpperCase()).filter(v => /^[A-Z]{2}$/.test(v))
+    );
+    const excludedCountry = country === "BD";
+    const countryAllowed = !excludedCountry && approvedCountries.has(country);
+    const kycVerified = profile.kyc_status === "verified";
+    const sanctionsClear = profile.sanctions_status === "clear";
+    const eligible = countryAllowed && kycVerified && sanctionsClear;
+    res.json({
+      marketAccessEligible: eligible,
+      tradingEnabled: false,
+      residenceCountry: country,
+      kycStatus: profile.kyc_status,
+      sanctionsStatus: profile.sanctions_status,
+      status: eligible ? "eligible_for_onboarding_review" : "not_eligible_or_pending",
+      reason: excludedCountry
+        ? "AZKTEK CRYPTO does not accept residents of Bangladesh."
+        : !countryAllowed
+          ? "This residence country is not enabled for market access."
+          : !kycVerified
+            ? "KYC verification is not complete."
+            : !sanctionsClear
+              ? "Compliance review is required."
+              : "Market access eligibility checks passed. Trading remains disabled pending licensing and operational approval."
+    });
+  } catch (error) {
+    console.error("Eligibility lookup failed", error);
+    res.status(503).json({ error: "eligibility_check_unavailable" });
+  }
 });
 
 app.get("/v1/markets", async (req, res) => {
