@@ -49,7 +49,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.web3j.crypto.Bip44WalletUtils
 import org.web3j.crypto.MnemonicUtils
 import java.security.SecureRandom
 import java.util.concurrent.Executors
