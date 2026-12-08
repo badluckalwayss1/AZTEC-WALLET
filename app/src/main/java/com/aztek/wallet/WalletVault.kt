@@ -120,7 +120,7 @@ internal object WalletVault {
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
+                .setKeySize(128)
                 .setRandomizedEncryptionRequired(true)
                 .build()
         )
