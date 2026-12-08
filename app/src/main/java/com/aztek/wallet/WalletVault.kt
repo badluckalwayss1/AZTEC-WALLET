@@ -67,6 +67,29 @@ internal object WalletVault {
         }
     }
 
+    fun <T> withCredentials(context: Context, block: (org.web3j.crypto.Credentials) -> T): T {
+        val payload = context.openFileInput(FILE_NAME).use { it.readBytes() }
+        require(payload.size > 13) { "Wallet data is damaged" }
+        val buffer = ByteBuffer.wrap(payload)
+        val ivLength = buffer.get().toInt() and 0xff
+        require(ivLength in 12..16 && buffer.remaining() > ivLength) { "Wallet data is damaged" }
+        val iv = ByteArray(ivLength).also { buffer.get(it) }
+        val ciphertext = ByteArray(buffer.remaining()).also { buffer.get(it) }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
+        val plaintext = cipher.doFinal(ciphertext)
+        return try {
+            val phrase = String(plaintext, StandardCharsets.UTF_8)
+            require(MnemonicUtils.validateMnemonic(phrase)) { "Stored recovery phrase is invalid" }
+            val credentials = Bip44WalletUtils.loadBip44Credentials("", phrase)
+            block(credentials)
+        } finally {
+            plaintext.fill(0)
+            ciphertext.fill(0)
+            payload.fill(0)
+        }
+    }
+
     private fun getExistingKey(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         return store.getKey(KEY_ALIAS, null) as? SecretKey
