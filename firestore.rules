@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsUser(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    // A user can access only their own profile document.
+    match /users/{userId} {
+      allow read: if ownsUser(userId);
+
+      // Only allow basic profile fields from the client.
+      allow create: if ownsUser(userId)
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'email', 'createdAt', 'photoUrl'
+        ])
+        && request.resource.data.email == request.auth.token.email;
+
+      allow update: if ownsUser(userId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'photoUrl']);
+
+      allow delete: if false;
+
+      // User-owned non-financial settings/data.
+      match /privateData/{documentId} {
+        allow read, create, update, delete: if ownsUser(userId);
+      }
+
+      // Wallet balances and ledger entries must be written only by
+      // trusted server code (for example, a verified Cloud Function).
+      match /wallets/{walletId} {
+        allow read: if ownsUser(userId);
+        allow write: if false;
+
+        match /ledger/{entryId} {
+          allow read: if ownsUser(userId);
+          allow write: if false;
+        }
+      }
+    }
+
+    // Deny every collection not explicitly allowed above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
