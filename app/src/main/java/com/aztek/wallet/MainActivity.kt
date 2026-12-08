@@ -374,7 +374,7 @@ private fun AztekWalletApp(onProtectScreen: (Boolean) -> Unit) {
                                 backupConfirmed = false
                                 screen = "home"
                                 message = "Your Ethereum-compatible wallet address is ready."
-                            }.onFailure { message = "Could not secure the wallet on this device. Please try again." }
+                            }.onFailure { error -> message = "Wallet security error (${error.javaClass.simpleName}): ${error.localizedMessage ?: "No additional details"}. Please update the app or try restoring on another secure device." }
                         },
                         enabled = backupConfirmed,
                         modifier = Modifier.fillMaxWidth(),
