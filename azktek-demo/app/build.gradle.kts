@@ -9,7 +9,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.azktek.crypto"
+        applicationId = "com.aztek.crypto"
         minSdk = 24
         targetSdk = 35
         versionCode = 3
