@@ -405,12 +405,12 @@ class MainActivity : ComponentActivity() {
                                 }
                             } else Text("Market prices will appear after loading.", color = Muted)
                             Spacer(Modifier.height(14.dp))
-                            Text("Trading is a visual preview only. No orders are placed and no crypto is exchanged.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Text("Trading is not connected. These market prices are public reference data only; no order book, matching engine, liquidity or custody service is configured.", color = Muted, style = MaterialTheme.typography.bodySmall)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(onClick = { notice = "Buy is preview-only. No order was submitted." }, modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Ink)) { Text("Buy") }
-                                Button(onClick = { notice = "Sell is preview-only. No order was submitted." }, modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Color.White)) { Text("Sell") }
+                                Button(onClick = { notice = "Buy is disabled until a verified exchange backend, order book and liquidity provider are connected." }, modifier = Modifier.weight(1f), enabled = false,
+                                    colors = ButtonDefaults.buttonColors(disabledContainerColor = Panel, disabledContentColor = Muted)) { Text("Buy unavailable") }
+                                Button(onClick = { notice = "Sell is disabled until a verified exchange backend, order book and liquidity provider are connected." }, modifier = Modifier.weight(1f), enabled = false,
+                                    colors = ButtonDefaults.buttonColors(disabledContainerColor = Panel, disabledContentColor = Muted)) { Text("Sell unavailable") }
                             }
                             if (notice.isNotBlank()) Text(notice, color = Gold, modifier = Modifier.padding(top = 10.dp))
                         }
@@ -419,16 +419,10 @@ class MainActivity : ComponentActivity() {
                             Text("P2P Marketplace", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text("Peer-to-peer offers • preview listings only", color = Muted, style = MaterialTheme.typography.bodySmall)
                             Spacer(Modifier.height(12.dp))
-                            listOf(Triple("Verified preview seller", "USDT / BDT", "৳ 121.50"), Triple("AZKTEK sample offer", "USDT / BDT", "৳ 122.00"), Triple("Community preview offer", "USDT / BDT", "৳ 120.80")).forEach { offer ->
-                                Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                                    Column(Modifier.padding(14.dp)) {
-                                        Text(offer.first, color = Color.White, fontWeight = FontWeight.Bold)
-                                        Text(offer.second, color = Muted, style = MaterialTheme.typography.bodySmall)
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                            Text(offer.third, color = Gold, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                            Button(onClick = { notice = "P2P is not connected yet. No seller, escrow or payment is connected." }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("View offer") }
-                                        }
-                                    }
+                            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text("No verified P2P offers available", color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("Live seller listings, escrow and payment verification are not connected. No sample prices or sellers are shown as real.", color = Muted, style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                             Spacer(Modifier.height(18.dp))
@@ -456,24 +450,18 @@ class MainActivity : ComponentActivity() {
                             Spacer(Modifier.height(8.dp))
                             OutlinedTextField(payoutAmount, { payoutAmount = it }, label = { Text("Crypto amount (USD equivalent)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                             val amountValue = payoutAmount.toDoubleOrNull()?.takeIf { it > 0.0 }
-                            val feeValue = amountValue?.times(0.015)
                             Card(Modifier.fillMaxWidth().padding(vertical = 12.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
                                 Column(Modifier.padding(14.dp)) {
-                                    Text("Payout fee: 1.5%", color = Gold, fontWeight = FontWeight.Bold)
-                                    Text("Estimated fee: ${feeValue?.let { money.format(it) } ?: "—"}", color = Color.White)
-                                    Text("Estimated payout: ${if (amountValue != null && feeValue != null) money.format(amountValue - feeValue) else "—"}", color = Color.White)
+                                    Text("Payout service unavailable", color = Gold, fontWeight = FontWeight.Bold)
+                                    Text("No live exchange rate or payout fee is configured. An estimate is intentionally not displayed.", color = Muted)
                                 }
                             }
                             Button(
-                                onClick = {
-                                    notice = if (amountValue != null && payoutNumber.isNotBlank()) {
-                                        "Payout preview: $payoutWallet • ${money.format(amountValue)} • 1.5% fee. No crypto was withdrawn and no wallet payment was sent."
-                                    } else "Enter a valid positive amount and wallet mobile number."
-                                },
+                                onClick = { notice = "Payout is disabled: no approved bKash, Nagad, Rocket or Upay disbursement integration is connected." },
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
-                            ) { Text("Preview payout", fontWeight = FontWeight.Bold) }
-                            Text("Preview only: bKash, Nagad, Rocket and Upay are selection options, not connected payment integrations. Real withdrawals require a secure backend, verified accounts, liquidity, compliance checks and provider approval.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, bottom = 20.dp))
+                                colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Muted)
+                            ) { Text("Payout not connected", fontWeight = FontWeight.Bold) }
+                            Text("Do not send funds for a payout here. Live withdrawals require a secured backend, verified accounts, liquidity, compliance checks and approved provider integrations.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, bottom = 20.dp))
                             Text("Real P2P trading requires verified users, escrow, dispute handling, payment integrations and compliance checks. None are connected in this preview.", color = Muted, style = MaterialTheme.typography.bodySmall)
                             if (notice.isNotBlank()) Text(notice, color = Gold, modifier = Modifier.padding(top = 8.dp))
                             }
