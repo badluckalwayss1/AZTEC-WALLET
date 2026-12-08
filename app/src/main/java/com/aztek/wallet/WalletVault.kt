@@ -3,7 +3,7 @@ package com.aztek.wallet
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import org.web3j.crypto.Bip44WalletUtils
+import org.web3j.crypto.WalletUtils
 import org.web3j.crypto.MnemonicUtils
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
@@ -59,7 +59,7 @@ internal object WalletVault {
         return try {
             val phrase = String(plaintext, StandardCharsets.UTF_8)
             require(MnemonicUtils.validateMnemonic(phrase)) { "Stored recovery phrase is invalid" }
-            Bip44WalletUtils.loadBip44Credentials("", phrase).address
+            WalletUtils.loadBip39Credentials("", phrase).address
         } finally {
             plaintext.fill(0)
             ciphertext.fill(0)
@@ -81,7 +81,7 @@ internal object WalletVault {
         return try {
             val phrase = String(plaintext, StandardCharsets.UTF_8)
             require(MnemonicUtils.validateMnemonic(phrase)) { "Stored recovery phrase is invalid" }
-            val credentials = Bip44WalletUtils.loadBip44Credentials("", phrase)
+            val credentials = WalletUtils.loadBip39Credentials("", phrase)
             block(credentials)
         } finally {
             plaintext.fill(0)
