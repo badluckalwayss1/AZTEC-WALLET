@@ -1,10 +1,10 @@
 # Firebase setup for AZKTEK CRYPTO
 
-Android application ID: `com.azktek.crypto`
+Android application ID: `com.aztek.crypto`
 
 ## Firebase Console steps
 1. Open https://console.firebase.google.com/ and create a project.
-2. Add an Android app with package name `com.azktek.crypto`.
+2. Add an Android app with package name `com.aztek.crypto` (the Android application ID).
 3. Download `google-services.json` and place it at `azktek-demo/app/google-services.json`.
 4. In Authentication > Sign-in method, enable Email/Password.
 5. In Firestore Database, create a database and deploy the rules from `firestore.rules`.
