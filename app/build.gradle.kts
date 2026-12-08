@@ -2,12 +2,13 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.gms.google-services")
 }
 android {
     namespace = "com.aztek.wallet"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.aztek.wallet"
+        applicationId = "com.aztek.crypto"
         minSdk = 24
         targetSdk = 35
         versionCode = 2
@@ -29,5 +30,8 @@ dependencies {
     implementation("org.web3j:crypto:4.12.3-android")
     implementation("org.web3j:utils:4.12.3-android")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
