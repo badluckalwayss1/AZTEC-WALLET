@@ -339,7 +339,7 @@ class MainActivity : ComponentActivity() {
                                         Text(offer.second, color = Muted, style = MaterialTheme.typography.bodySmall)
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Text(offer.third, color = Gold, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                            Button(onClick = { notice = "P2P is a preview preview. No seller, escrow or payment is connected." }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("View offer") }
+                                            Button(onClick = { notice = "P2P is not connected yet. No seller, escrow or payment is connected." }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("View offer") }
                                         }
                                     }
                                 }
@@ -380,7 +380,7 @@ class MainActivity : ComponentActivity() {
                             Button(
                                 onClick = {
                                     notice = if (amountValue != null && payoutNumber.isNotBlank()) {
-                                        "Preview payout preview: $payoutWallet • ${money.format(amountValue)} • 1.5% fee. No crypto was withdrawn and no wallet payment was sent."
+                                        "Payout preview: $payoutWallet • ${money.format(amountValue)} • 1.5% fee. No crypto was withdrawn and no wallet payment was sent."
                                     } else "Enter a valid positive amount and wallet mobile number."
                                 },
                                 modifier = Modifier.fillMaxWidth(),
@@ -432,7 +432,7 @@ class MainActivity : ComponentActivity() {
                                 Button(onClick = {
                                     val amount = sendAmount.toDoubleOrNull()
                                     notice = if (sendCoin.isNotBlank() && amount != null && amount > 0 && destination.isNotBlank())
-                                        "Preview preview saved locally. No cryptocurrency was sent."
+                                        "Preview saved locally. No cryptocurrency was sent."
                                     else "Enter a coin, positive amount and destination."
                                 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("Preview send") }
                                 if (notice.isNotBlank()) Text(notice, color = Gold)
