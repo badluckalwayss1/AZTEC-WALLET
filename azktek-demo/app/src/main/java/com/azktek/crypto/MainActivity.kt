@@ -74,8 +74,8 @@ class MainActivity : ComponentActivity() {
         var email by remember { mutableStateOf("") }
         var password by remember { mutableStateOf("") }
         var confirmPassword by remember { mutableStateOf("") }
-        var demoAccountEmail by remember { mutableStateOf("") }
-        var demoAccountPassword by remember { mutableStateOf("") }
+        var previewAccountEmail by remember { mutableStateOf("") }
+        var previewAccountPassword by remember { mutableStateOf("") }
         var coins by remember { mutableStateOf(emptyList<Coin>()) }
         var selected by remember { mutableStateOf("") }
         var loading by remember { mutableStateOf(false) }
@@ -148,7 +148,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(if (authMode == "Sign up") "Create your AZKTEK demo account" else "Welcome back",
+                Text(if (authMode == "Sign up") "Create your AZKTEK preview account" else "Welcome back",
                     color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
@@ -185,23 +185,23 @@ class MainActivity : ComponentActivity() {
                             if (password != confirmPassword) {
                                 error = "Passwords do not match."
                             } else {
-                                demoAccountEmail = cleanEmail
-                                demoAccountPassword = password
+                                previewAccountEmail = cleanEmail
+                                previewAccountPassword = password
                                 authMode = "Sign in"
                                 password = ""
                                 confirmPassword = ""
-                                error = "Demo account created. Please sign in."
+                                error = "Preview account created. Please sign in."
                             }
-                        } else if (demoAccountEmail.isNotBlank()) {
-                            if (cleanEmail == demoAccountEmail && password == demoAccountPassword) {
+                        } else if (previewAccountEmail.isNotBlank()) {
+                            if (cleanEmail == previewAccountEmail && password == previewAccountPassword) {
                                 signedIn = true
                                 error = ""
                                 refresh()
                             } else {
-                                error = "Email or password is incorrect for this demo account."
+                                error = "Email or password is incorrect for this preview account."
                             }
                         } else {
-                            error = "No demo account yet. Choose Sign up to create one."
+                            error = "No preview account yet. Choose Sign up to create one."
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -210,12 +210,12 @@ class MainActivity : ComponentActivity() {
                     Text(if (authMode == "Sign up") "Create account" else "Sign in", fontWeight = FontWeight.Bold)
                 }
                 if (error.isNotBlank()) {
-                    Text(error, color = if (error.startsWith("Demo account created")) Green else Red,
+                    Text(error, color = if (error.startsWith("Preview account created")) Green else Red,
                         modifier = Modifier.padding(top = 10.dp))
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Demo authentication only. Your demo account exists in app memory and is lost when the app process is cleared. No real account, password security, or cloud sync is provided.",
+                    "Preview authentication only. Your preview account exists in app memory and is lost when the app process is cleared. No real account, password security, or cloud sync is provided.",
                     color = Muted, style = MaterialTheme.typography.bodySmall
                 )
             }        } else {
@@ -231,7 +231,7 @@ class MainActivity : ComponentActivity() {
                             Text("AZKTEK", color = Gold, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
                             Text("CRYPTO", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         }
-                        Text("●  DEMO", color = Green, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text("●  PREVIEW", color = Green, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
                 },
                 bottomBar = {
@@ -256,7 +256,7 @@ class MainActivity : ComponentActivity() {
                                 Column(Modifier.padding(18.dp)) {
                                     Text("Estimated balance", color = Muted)
                                     Text("— USD", color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                                    Text("Demo wallet • no real assets connected", color = Muted, style = MaterialTheme.typography.bodySmall)
+                                    Text("Preview wallet • no real assets connected", color = Muted, style = MaterialTheme.typography.bodySmall)
                                     Spacer(Modifier.height(16.dp))
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         listOf("Deposit" to "Receive", "Withdraw" to "Send", "Trade" to "Trade").forEach { (label, target) ->
@@ -318,11 +318,11 @@ class MainActivity : ComponentActivity() {
                                 }
                             } else Text("Market prices will appear after loading.", color = Muted)
                             Spacer(Modifier.height(14.dp))
-                            Text("Trading is a visual demo only. No orders are placed and no crypto is exchanged.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Text("Trading is a visual preview only. No orders are placed and no crypto is exchanged.", color = Muted, style = MaterialTheme.typography.bodySmall)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(onClick = { notice = "Buy is demo-only. No order was submitted." }, modifier = Modifier.weight(1f),
+                                Button(onClick = { notice = "Buy is preview-only. No order was submitted." }, modifier = Modifier.weight(1f),
                                     colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Ink)) { Text("Buy") }
-                                Button(onClick = { notice = "Sell is demo-only. No order was submitted." }, modifier = Modifier.weight(1f),
+                                Button(onClick = { notice = "Sell is preview-only. No order was submitted." }, modifier = Modifier.weight(1f),
                                     colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Color.White)) { Text("Sell") }
                             }
                             if (notice.isNotBlank()) Text(notice, color = Gold, modifier = Modifier.padding(top = 10.dp))
@@ -330,16 +330,16 @@ class MainActivity : ComponentActivity() {
                         "P2P" -> {
                             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
                             Text("P2P Marketplace", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text("Peer-to-peer offers • demo listings only", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Text("Peer-to-peer offers • preview listings only", color = Muted, style = MaterialTheme.typography.bodySmall)
                             Spacer(Modifier.height(12.dp))
-                            listOf(Triple("Verified demo seller", "USDT / BDT", "৳ 121.50"), Triple("AZKTEK sample offer", "USDT / BDT", "৳ 122.00"), Triple("Community demo offer", "USDT / BDT", "৳ 120.80")).forEach { offer ->
+                            listOf(Triple("Verified preview seller", "USDT / BDT", "৳ 121.50"), Triple("AZKTEK sample offer", "USDT / BDT", "৳ 122.00"), Triple("Community preview offer", "USDT / BDT", "৳ 120.80")).forEach { offer ->
                                 Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
                                     Column(Modifier.padding(14.dp)) {
                                         Text(offer.first, color = Color.White, fontWeight = FontWeight.Bold)
                                         Text(offer.second, color = Muted, style = MaterialTheme.typography.bodySmall)
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Text(offer.third, color = Gold, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                            Button(onClick = { notice = "P2P is a demo preview. No seller, escrow or payment is connected." }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("View offer") }
+                                            Button(onClick = { notice = "P2P is a preview preview. No seller, escrow or payment is connected." }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("View offer") }
                                         }
                                     }
                                 }
@@ -380,14 +380,14 @@ class MainActivity : ComponentActivity() {
                             Button(
                                 onClick = {
                                     notice = if (amountValue != null && payoutNumber.isNotBlank()) {
-                                        "Demo payout preview: $payoutWallet • ${money.format(amountValue)} • 1.5% fee. No crypto was withdrawn and no wallet payment was sent."
+                                        "Preview payout preview: $payoutWallet • ${money.format(amountValue)} • 1.5% fee. No crypto was withdrawn and no wallet payment was sent."
                                     } else "Enter a valid positive amount and wallet mobile number."
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
                             ) { Text("Preview payout", fontWeight = FontWeight.Bold) }
-                            Text("Demo only: bKash, Nagad, Rocket and Upay are selection options, not connected payment integrations. Real withdrawals require a secure backend, verified accounts, liquidity, compliance checks and provider approval.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, bottom = 20.dp))
-                            Text("Real P2P trading requires verified users, escrow, dispute handling, payment integrations and compliance checks. None are connected in this demo.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Text("Preview only: bKash, Nagad, Rocket and Upay are selection options, not connected payment integrations. Real withdrawals require a secure backend, verified accounts, liquidity, compliance checks and provider approval.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, bottom = 20.dp))
+                            Text("Real P2P trading requires verified users, escrow, dispute handling, payment integrations and compliance checks. None are connected in this preview.", color = Muted, style = MaterialTheme.typography.bodySmall)
                             if (notice.isNotBlank()) Text(notice, color = Gold, modifier = Modifier.padding(top = 8.dp))
                             }
                         }
@@ -400,7 +400,7 @@ class MainActivity : ComponentActivity() {
                                     Text("Live agent connection is not configured yet.", color = Color.White)
                                     Text("This screen is ready for a support chat service to be connected. Do not share passwords, recovery phrases or private keys.", color = Muted, style = MaterialTheme.typography.bodySmall)
                                     Spacer(Modifier.height(12.dp))
-                                    OutlinedButton(onClick = { notice = "Support chat service is not connected in this demo build." }, modifier = Modifier.fillMaxWidth()) { Text("Start live chat") }
+                                    OutlinedButton(onClick = { notice = "Support chat service is not connected in this preview build." }, modifier = Modifier.fillMaxWidth()) { Text("Start live chat") }
                                     if (notice.isNotBlank()) Text(notice, color = Gold, modifier = Modifier.padding(top = 8.dp))
                                 }
                             }
@@ -423,7 +423,7 @@ class MainActivity : ComponentActivity() {
                         }
                         "Send" -> {
                             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                                Text("Send crypto • Demo", style = MaterialTheme.typography.titleLarge)
+                                Text("Send crypto • Preview", style = MaterialTheme.typography.titleLarge)
                                 Text("Local preview only. No cryptocurrency will be transferred.", color = Muted)
                                 Spacer(Modifier.height(12.dp))
                                 OutlinedTextField(sendCoin, { sendCoin = it.uppercase(Locale.US) }, label = { Text("Coin symbol") }, modifier = Modifier.fillMaxWidth())
@@ -432,19 +432,19 @@ class MainActivity : ComponentActivity() {
                                 Button(onClick = {
                                     val amount = sendAmount.toDoubleOrNull()
                                     notice = if (sendCoin.isNotBlank() && amount != null && amount > 0 && destination.isNotBlank())
-                                        "Demo preview saved locally. No cryptocurrency was sent."
+                                        "Preview preview saved locally. No cryptocurrency was sent."
                                     else "Enter a coin, positive amount and destination."
                                 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("Preview send") }
                                 if (notice.isNotBlank()) Text(notice, color = Gold)
                             }
                         }
                         "Receive" -> {
-                            Text("Receive crypto • Demo", style = MaterialTheme.typography.titleLarge)
+                            Text("Receive crypto • Preview", style = MaterialTheme.typography.titleLarge)
                             Text("Sample only. Do not send funds to this placeholder.", color = Muted)
                             Card(Modifier.fillMaxWidth().padding(vertical = 16.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                                Text("AZKTEK-DEMO-ADDRESS-NOT-ON-CHAIN", modifier = Modifier.padding(16.dp), color = Gold)
+                                Text("AZKTEK-PREVIEW-ADDRESS-NOT-ON-CHAIN", modifier = Modifier.padding(16.dp), color = Gold)
                             }
-                            Text("A real deposit address and QR code require a properly integrated wallet. This demo does not generate either.", color = Muted)
+                            Text("A real deposit address and QR code require a properly integrated wallet. This preview does not generate either.", color = Muted)
                         }
                     }
                 }
