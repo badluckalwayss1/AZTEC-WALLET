@@ -3,7 +3,8 @@ package com.aztek.wallet
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import org.web3j.crypto.WalletUtils
+import org.web3j.crypto.Bip32ECKeyPair
+import org.web3j.crypto.Credentials
 import org.web3j.crypto.MnemonicUtils
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
@@ -59,7 +60,7 @@ internal object WalletVault {
         return try {
             val phrase = String(plaintext, StandardCharsets.UTF_8)
             require(MnemonicUtils.validateMnemonic(phrase)) { "Stored recovery phrase is invalid" }
-            WalletUtils.loadBip39Credentials("", phrase).address
+            deriveCredentials(phrase).address
         } finally {
             plaintext.fill(0)
             ciphertext.fill(0)
@@ -81,13 +82,24 @@ internal object WalletVault {
         return try {
             val phrase = String(plaintext, StandardCharsets.UTF_8)
             require(MnemonicUtils.validateMnemonic(phrase)) { "Stored recovery phrase is invalid" }
-            val credentials = WalletUtils.loadBip39Credentials("", phrase)
+            val credentials = deriveCredentials(phrase)
             block(credentials)
         } finally {
             plaintext.fill(0)
             ciphertext.fill(0)
             payload.fill(0)
         }
+    }
+
+    /** Derive the standard Ethereum/BSC BIP-44 account: m/44'/60'/0'/0/0. */
+    private fun deriveCredentials(mnemonic: String): Credentials {
+        val seed = MnemonicUtils.generateSeed(mnemonic, "")
+        val master = Bip32ECKeyPair.generateKeyPair(seed)
+        val hard = Bip32ECKeyPair.HARDENED_BIT
+        val path = intArrayOf(44 or hard, 60 or hard, 0 or hard, 0, 0)
+        val child = Bip32ECKeyPair.deriveKeyPair(master, path)
+        seed.fill(0)
+        return Credentials.create(child)
     }
 
     private fun getExistingKey(): SecretKey {
