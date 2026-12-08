@@ -31,6 +31,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.runtime.DisposableEffect
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import java.util.Locale
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -74,10 +81,217 @@ class MainActivity : ComponentActivity() {
                     onSurface = White
                 )
             ) {
-                AztekWalletApp { protect ->
+                AztekAuthenticatedWalletApp { protect ->
                     if (protect) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
+            }
+        }
+    }
+}
+
+
+@androidx.compose.runtime.Composable
+private fun AztekAuthenticatedWalletApp(onProtectScreen: (Boolean) -> Unit) {
+    val auth = remember { FirebaseAuth.getInstance() }
+    val firestore = remember { FirebaseFirestore.getInstance() }
+    var currentUser by remember { mutableStateOf(auth.currentUser?.takeIf { it.isEmailVerified }) }
+    var mode by remember { mutableStateOf("Sign in") }
+    var fullName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            val user = firebaseAuth.currentUser
+            if (user != null && user.isEmailVerified) currentUser = user
+            else {
+                currentUser = null
+                if (user != null) firebaseAuth.signOut()
+            }
+        }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+
+    if (currentUser != null) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Signed in: ${currentUser?.email ?: ""}", color = Muted, fontSize = 12.sp)
+                TextButton(onClick = {
+                    auth.signOut()
+                    currentUser = null
+                    password = ""
+                    mode = "Sign in"
+                    message = "You have signed out."
+                }) { Text("Sign out", color = Gold, fontWeight = FontWeight.Bold) }
+            }
+            AztekWalletApp(onProtectScreen)
+        }
+    } else {
+        Surface(Modifier.fillMaxSize(), color = Navy) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("AZKTEK", color = Gold, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                Text("CRYPTO", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Text("Sign in to access your wallet", color = Muted)
+                Spacer(Modifier.height(24.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Sign in", "Sign up").forEach { item ->
+                        Button(
+                            onClick = { mode = item; message = "" },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (mode == item) Gold else Panel,
+                                contentColor = if (mode == item) Navy else White
+                            )
+                        ) { Text(item, fontWeight = FontWeight.Bold) }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                if (mode == "Sign up") {
+                    OutlinedTextField(
+                        value = fullName, onValueChange = { fullName = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Full name") }
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
+                OutlinedTextField(
+                    value = email, onValueChange = { email = it },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Email address") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, capitalization = KeyboardCapitalization.None)
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = password, onValueChange = { password = it },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Password (at least 6 characters)") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done)
+                )
+                if (mode == "Sign up") {
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = confirmPassword, onValueChange = { confirmPassword = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Confirm password") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        val cleanEmail = email.trim().lowercase(Locale.US)
+                        when {
+                            !cleanEmail.contains("@") || !cleanEmail.substringAfter("@").contains(".") ->
+                                message = "Enter a valid email address."
+                            password.length < 6 -> message = "Password must be at least 6 characters."
+                            mode == "Sign up" && fullName.isBlank() -> message = "Enter your full name."
+                            mode == "Sign up" && password != confirmPassword -> message = "Passwords do not match."
+                            else -> {
+                                busy = true
+                                message = ""
+                                if (mode == "Sign up") {
+                                    auth.createUserWithEmailAndPassword(cleanEmail, password)
+                                        .addOnCompleteListener { task ->
+                                            if (task.isSuccessful) {
+                                                val user = auth.currentUser
+                                                if (user == null) {
+                                                    busy = false
+                                                    message = "Account created, but the user session could not be loaded."
+                                                } else {
+                                                    val profile = mapOf(
+                                                        "uid" to user.uid,
+                                                        "displayName" to fullName.trim(),
+                                                        "email" to cleanEmail,
+                                                        "createdAt" to FieldValue.serverTimestamp()
+                                                    )
+                                                    firestore.collection("users").document(user.uid).set(profile)
+                                                        .addOnCompleteListener { profileTask ->
+                                                            user.sendEmailVerification().addOnCompleteListener { verifyTask ->
+                                                                auth.signOut()
+                                                                busy = false
+                                                                mode = "Sign in"
+                                                                password = ""
+                                                                confirmPassword = ""
+                                                                message = if (profileTask.isSuccessful && verifyTask.isSuccessful)
+                                                                    "Account created. Verify your email using the link we sent, then sign in."
+                                                                else "Account created, but profile or email verification setup failed."
+                                                            }
+                                                        }
+                                                }
+                                            } else {
+                                                busy = false
+                                                message = task.exception?.localizedMessage ?: "Registration failed."
+                                            }
+                                        }
+                                } else {
+                                    auth.signInWithEmailAndPassword(cleanEmail, password)
+                                        .addOnCompleteListener { task ->
+                                            if (task.isSuccessful) {
+                                                val user = auth.currentUser
+                                                if (user?.isEmailVerified == true) {
+                                                    currentUser = user
+                                                    message = ""
+                                                    busy = false
+                                                } else if (user != null) {
+                                                    user.sendEmailVerification().addOnCompleteListener {
+                                                        auth.signOut()
+                                                        message = "Please verify your email first. We sent another verification link."
+                                                        busy = false
+                                                    }
+                                                } else {
+                                                    message = "Could not load your account."
+                                                    busy = false
+                                                }
+                                            } else {
+                                                message = task.exception?.localizedMessage ?: "Sign in failed."
+                                                busy = false
+                                            }
+                                        }
+                                }
+                            }
+                        }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Navy)
+                ) { Text(if (busy) "Please wait…" else if (mode == "Sign up") "Create account" else "Sign in", fontWeight = FontWeight.Bold) }
+
+                if (mode == "Sign in") {
+                    TextButton(
+                        enabled = !busy && email.contains("@"),
+                        onClick = {
+                            busy = true
+                            auth.sendPasswordResetEmail(email.trim()).addOnCompleteListener { task ->
+                                busy = false
+                                message = if (task.isSuccessful) "Password reset email sent."
+                                    else task.exception?.localizedMessage ?: "Could not send password reset email."
+                            }
+                        }
+                    ) { Text("Forgot password?", color = Gold) }
+                }
+                if (message.isNotBlank()) {
+                    Text(message, color = if (message.startsWith("Account created.")) Green else Gold, modifier = Modifier.padding(top = 8.dp))
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Email verification is required. Your wallet remains encrypted on this device. Never share your recovery phrase.",
+                    color = Muted, fontSize = 12.sp
+                )
             }
         }
     }
