@@ -16,8 +16,9 @@ service cloud.firestore {
       // Only allow basic profile fields from the client.
       allow create: if ownsUser(userId)
         && request.resource.data.keys().hasOnly([
-          'displayName', 'email', 'createdAt', 'photoUrl'
+          'uid', 'displayName', 'email', 'createdAt', 'photoUrl'
         ])
+        && request.resource.data.uid == userId
         && request.resource.data.email == request.auth.token.email;
 
       allow update: if ownsUser(userId)
