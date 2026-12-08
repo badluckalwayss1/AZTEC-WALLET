@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -49,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import org.web3j.crypto.Bip44WalletUtils
 import org.web3j.crypto.MnemonicUtils
 import java.security.SecureRandom
+import java.util.concurrent.Executors
 
 private val Navy = Color(0xFF0B1426)
 private val Panel = Color(0xFF172640)
@@ -89,6 +93,15 @@ private fun AztekWalletApp(onProtectScreen: (Boolean) -> Unit) {
     var backupConfirmed by remember { mutableStateOf(false) }
     var screen by remember { mutableStateOf("home") }
     var message by remember { mutableStateOf<String?>(null) }
+    var bnbBalance by remember { mutableStateOf<String?>(null) }
+    var destination by remember { mutableStateOf("") }
+    var sendAmount by remember { mutableStateOf("") }
+    var confirmSend by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var lastTxHash by remember { mutableStateOf<String?>(null) }
+    val worker = remember { Executors.newSingleThreadExecutor() }
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val bsc = remember { BscTestnetService() }
 
     LaunchedEffect(Unit) {
         runCatching { WalletVault.loadAddress(context) }
@@ -243,15 +256,101 @@ private fun AztekWalletApp(onProtectScreen: (Boolean) -> Unit) {
                                 ) { Text("Copy address") }
                             }
                         }
-                        Text("Wallet setup complete", color = Green, fontWeight = FontWeight.Bold)
+                        Text("BSC TESTNET", color = Green, fontWeight = FontWeight.Bold)
+                        Text("Test network only · Chain ID 97 · tBNB has no real-world value", color = Muted, fontSize = 12.sp)
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("BNB balance", color = Muted)
+                                Text(bnbBalance?.let { "$it tBNB" } ?: "Not loaded", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                                Button(
+                                    enabled = !busy,
+                                    onClick = {
+                                        busy = true
+                                        worker.execute {
+                                            val result = runCatching { bsc.getBnbBalance(address!!) }
+                                            mainHandler.post {
+                                                busy = false
+                                                result.onSuccess { bnbBalance = it; message = "Testnet balance updated." }
+                                                    .onFailure { error -> message = "Balance check failed: " + error.message }
+                                            }
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Navy)
+                                ) { Text(if (busy) "Please wait…" else "Refresh balance") }
+                            }
+                        }
+                        Text("Receive BNB", color = White, fontWeight = FontWeight.Bold)
+                        Text("Share the public address above with the sender. Only send BNB on BNB Smart Chain Testnet (chain ID 97).", color = Muted, fontSize = 12.sp)
+                        Text("Send test BNB", color = White, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(
+                            value = destination,
+                            onValueChange = { destination = it.trim() },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Recipient 0x address") },
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = sendAmount,
+                            onValueChange = { sendAmount = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Amount in BNB") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true
+                        )
+                        Button(
+                            enabled = !busy && destination.matches(Regex("^0x[0-9a-fA-F]{40}$")) && (sendAmount.toBigDecimalOrNull()?.let { it > java.math.BigDecimal.ZERO } == true),
+                            onClick = { confirmSend = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Navy)
+                        ) { Text("Review testnet transfer", fontWeight = FontWeight.Bold) }
+                        lastTxHash?.let { hash ->
+                            Text("Last transaction", color = Muted)
+                            Text(hash, color = Green, fontSize = 12.sp)
+                        }
                         Text(
-                            "This is a real BIP-44 Ethereum address derived from your recovery phrase. Live balances, QR receiving, token support and transaction sending are not enabled yet. Do not deposit funds until those features and security tests are complete.",
-                            color = Muted
+                            "This build sends native testnet BNB only. It does not support mainnet funds, USDT, QR codes or custodial accounts. Do not deposit real funds.",
+                            color = Muted,
+                            fontSize = 12.sp
                         )
                     }
                 }
             }
 
+            if (confirmSend && address != null) {
+                AlertDialog(
+                    onDismissRequest = { confirmSend = false },
+                    title = { Text("Confirm testnet transfer") },
+                    text = { Text("Send $sendAmount BNB on BNB Smart Chain TESTNET to:\n$destination\n\nNetwork fees also apply. This cannot be reversed.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            confirmSend = false
+                            busy = true
+                            message = "Preparing and broadcasting testnet transaction…"
+                            worker.execute {
+                                val result = runCatching {
+                                    WalletVault.withCredentials(context) { credentials ->
+                                        bsc.sendBnb(credentials, destination, sendAmount)
+                                    }
+                                }
+                                mainHandler.post {
+                                    busy = false
+                                    result.onSuccess {
+                                        lastTxHash = it.transactionHash
+                                        message = "Transaction broadcast. Wait for testnet confirmation."
+                                        sendAmount = ""
+                                        destination = ""
+                                        worker.execute {
+                                            val bal = runCatching { bsc.getBnbBalance(address!!) }
+                                            mainHandler.post { bal.onSuccess { bnbBalance = it } }
+                                        }
+                                    }.onFailure { error -> message = "Transfer failed: " + error.message }
+                                }
+                            }
+                        }) { Text("Confirm & send") }
+                    },
+                    dismissButton = { TextButton(onClick = { confirmSend = false }) { Text("Cancel") } }
+                )
+            }
             if (message != null) Text(message!!, color = Gold, fontSize = 13.sp)
             Spacer(Modifier.height(12.dp))
             Text(
