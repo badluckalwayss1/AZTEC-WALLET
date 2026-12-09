@@ -419,7 +419,7 @@ private fun AzktekHomeScreen(
             Image(
                 painter = painterResource(id = R.drawable.azktek_logo),
                 contentDescription = "AZKTEK Browser logo",
-                modifier = Modifier.height(76.dp)
+                modifier = Modifier.height(48.dp)
             )
             Spacer(Modifier.weight(1f))
         }
