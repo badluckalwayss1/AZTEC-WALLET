@@ -16,6 +16,7 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -50,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -139,6 +141,7 @@ private fun AzktekBrowser() {
     var provider by remember { mutableStateOf(SearchProvider.GOOGLE) }
     var providerMenu by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
+    var pendingUrl by remember { mutableStateOf<String?>(null) }
     var pageTitle by remember { mutableStateOf("Browse the web") }
     var canGoBack by remember { mutableStateOf(false) }
     var canGoForward by remember { mutableStateOf(false) }
@@ -159,7 +162,20 @@ private fun AzktekBrowser() {
             val target = resolveAddress(raw, provider)
             address = target
             homeVisible = false
-            if (isVideoUrl(target)) videoUrl = target else webView?.loadUrl(target)
+            if (isVideoUrl(target)) {
+                pendingUrl = null
+                videoUrl = target
+            } else {
+                val currentView = webView
+                if (currentView != null) {
+                    currentView.loadUrl(target)
+                    pendingUrl = null
+                } else {
+                    // The WebView is created after the home screen leaves composition.
+                    // Keep the requested destination until AndroidView.factory can load it.
+                    pendingUrl = target
+                }
+            }
         } catch (e: Exception) {
             pageTitle = e.message ?: "Unable to open address"
         }
@@ -267,7 +283,9 @@ private fun AzktekBrowser() {
                             }
                         }
                         webView = this
-                        loadUrl("https://www.google.com")
+                        val destination = pendingUrl ?: "https://www.google.com"
+                        pendingUrl = null
+                        loadUrl(destination)
                     }
                 },
                 update = { webView = it }
@@ -329,15 +347,12 @@ private fun AzktekHomeScreen(
             .padding(horizontal = 18.dp, vertical = 16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("♛", color = Gold, style = MaterialTheme.typography.headlineLarge)
-            Column(Modifier.padding(start = 10.dp)) {
-                Text("AZKTEK", color = Gold, fontWeight = FontWeight.ExtraBold,
-                    style = MaterialTheme.typography.headlineMedium)
-                Text("BROWSER", color = Paper, fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.labelMedium)
-            }
+            Image(
+                painter = painterResource(id = R.drawable.azktek_logo),
+                contentDescription = "AZKTEK Browser logo",
+                modifier = Modifier.height(76.dp)
+            )
             Spacer(Modifier.weight(1f))
-            Text("◉", color = Gold, style = MaterialTheme.typography.headlineMedium)
         }
         Spacer(Modifier.height(22.dp))
         Text("Browse Faster.", color = Paper, fontWeight = FontWeight.Bold,
