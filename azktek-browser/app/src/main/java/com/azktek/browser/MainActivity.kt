@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -160,6 +161,10 @@ private fun AzktekBrowser() {
     var aiError by remember { mutableStateOf("") }
     var videoUrl by remember { mutableStateOf<String?>(null) }
     var showYoutubeDownloadInfo by remember { mutableStateOf(false) }
+    var browserPanel by remember { mutableStateOf("") }
+    val historyItems = remember { mutableStateListOf<Pair<String, String>>() }
+    val bookmarkItems = remember { mutableStateListOf<Pair<String, String>>() }
+    val recentTabs = remember { mutableStateListOf<Pair<String, String>>() }
 
     fun updateNavigation(view: WebView?) {
         canGoBack = view?.canGoBack() == true
@@ -214,7 +219,29 @@ private fun AzktekBrowser() {
         else { webView?.goBack(); updateNavigation(webView) }
     }
 
-    if (homeVisible && videoUrl == null) {
+    if (browserPanel.isNotBlank()) {
+        BrowserToolsPanel(
+            page = browserPanel,
+            history = historyItems,
+            bookmarks = bookmarkItems,
+            recentTabs = recentTabs,
+            currentUrl = webView?.url.orEmpty(),
+            currentTitle = webView?.title ?: "Current page",
+            onBack = { browserPanel = "" },
+            onNavigate = { target -> browserPanel = ""; navigate(target) },
+            onBookmark = {
+                val url = webView?.url.orEmpty()
+                if (url.isNotBlank() && bookmarkItems.none { it.first == url })
+                    bookmarkItems.add(0, url to (webView?.title ?: url))
+                browserPanel = "Bookmarks"
+            },
+            onDownloads = {
+                browserPanel = ""
+                context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+            },
+            onClearHistory = { historyItems.clear() }
+        )
+    } else if (homeVisible && videoUrl == null) {
         AzktekHomeScreen(
             query = address,
             onQueryChange = { address = it },
@@ -222,7 +249,8 @@ private fun AzktekBrowser() {
             onOpen = { navigate(it) },
             onAi = { showAi = true },
             onProvider = { provider = it },
-            onVoiceSearch = { startVoiceSearch() }
+            onVoiceSearch = { startVoiceSearch() },
+            onMenu = { browserPanel = "Menu" }
         )
     } else {
     Column(Modifier.fillMaxSize().background(Ink).padding(horizontal = 12.dp, vertical = 10.dp)) {
@@ -233,6 +261,7 @@ private fun AzktekBrowser() {
             Text("BROWSER", color = Paper, fontWeight = FontWeight.Medium)
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { showAi = true }) { Text("✦ AI", color = Gold) }
+            TextButton(onClick = { browserPanel = "Menu" }) { Text("⋮", color = Gold, style = MaterialTheme.typography.headlineSmall) }
         }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
@@ -328,6 +357,16 @@ private fun AzktekBrowser() {
                             override fun onPageFinished(view: WebView, url: String?) {
                                 loading = false
                                 pageTitle = view.title ?: "AZKTEK Browser"
+                                val visited = url.orEmpty()
+                                if (visited.startsWith("http")) {
+                                    val entry = visited to (view.title ?: visited)
+                                    historyItems.removeAll { it.first == visited }
+                                    historyItems.add(0, entry)
+                                    while (historyItems.size > 100) historyItems.removeAt(historyItems.lastIndex)
+                                    recentTabs.removeAll { it.first == visited }
+                                    recentTabs.add(0, entry)
+                                    while (recentTabs.size > 20) recentTabs.removeAt(recentTabs.lastIndex)
+                                }
                                 updateNavigation(view)
                             }
                         }
@@ -438,7 +477,8 @@ private fun AzktekHomeScreen(
     onOpen: (String) -> Unit,
     onAi: () -> Unit,
     onProvider: (SearchProvider) -> Unit,
-    onVoiceSearch: () -> Unit
+    onVoiceSearch: () -> Unit,
+    onMenu: () -> Unit
 ) {
     val context = LocalContext.current
     Column(
@@ -452,6 +492,7 @@ private fun AzktekHomeScreen(
                 modifier = Modifier.height(48.dp)
             )
             Spacer(Modifier.weight(1f))
+            TextButton(onClick = { onMenu() }) { Text("⋮", color = Gold, style = MaterialTheme.typography.headlineSmall) }
         }
         Spacer(Modifier.height(22.dp))
         Text("Browse Faster.", color = Paper, fontWeight = FontWeight.Bold,
@@ -573,6 +614,98 @@ private fun AzktekHomeScreen(
             }) { Text("↓  Downloads", color = Paper) }
             TextButton(onClick = {}) { Text("▣  Bookmarks", color = Paper) }
             TextButton(onClick = {}) { Text("⚙  Settings", color = Paper) }
+        }
+    }
+}
+
+
+@Composable
+private fun BrowserToolsPanel(
+    page: String,
+    history: List<Pair<String, String>>,
+    bookmarks: List<Pair<String, String>>,
+    recentTabs: List<Pair<String, String>>,
+    currentUrl: String,
+    currentTitle: String,
+    onBack: () -> Unit,
+    onNavigate: (String) -> Unit,
+    onBookmark: () -> Unit,
+    onDownloads: () -> Unit,
+    onClearHistory: () -> Unit
+) {
+    var selected by remember(page) { mutableStateOf(page) }
+    Column(
+        Modifier.fillMaxSize().background(Ink).padding(18.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { if (selected == "Menu") onBack() else selected = "Menu" }) {
+                Text("‹ Back", color = Gold)
+            }
+            Spacer(Modifier.weight(1f))
+            Text("AZKTEK", color = Gold, fontWeight = FontWeight.ExtraBold)
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(if (selected == "Menu") "Browser menu" else selected,
+            color = Paper, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(16.dp))
+        if (selected == "Menu") {
+            listOf("History", "Bookmarks", "Downloads", "Recent tabs", "Settings").forEach { item ->
+                TextButton(onClick = {
+                    when (item) {
+                        "Downloads" -> onDownloads()
+                        else -> selected = item
+                    }
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text("  $item                                      ›", color = Paper,
+                        style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+            TextButton(onClick = onBookmark, enabled = currentUrl.startsWith("http")) {
+                Text("☆  Bookmark current page", color = Gold)
+            }
+        } else when (selected) {
+            "History" -> {
+                TextButton(onClick = onClearHistory) { Text("Clear browsing history", color = Gold) }
+                if (history.isEmpty()) Text("No browsing history yet.", color = Muted)
+                history.forEach { (url, title) ->
+                    TextButton(onClick = { onNavigate(url) }, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(title, color = Paper, maxLines = 1)
+                            Text(url, color = Muted, maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+            "Bookmarks" -> {
+                if (bookmarks.isEmpty()) Text("No bookmarks yet. Use 'Bookmark current page' from the menu.", color = Muted)
+                bookmarks.forEach { (url, title) ->
+                    TextButton(onClick = { onNavigate(url) }, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(title, color = Paper, maxLines = 1)
+                            Text(url, color = Muted, maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+            "Recent tabs" -> {
+                if (recentTabs.isEmpty()) Text("No recent tabs yet.", color = Muted)
+                recentTabs.forEach { (url, title) ->
+                    TextButton(onClick = { onNavigate(url) }, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(title, color = Paper, maxLines = 1)
+                            Text(url, color = Muted, maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+            "Settings" -> {
+                Text("Search engine and browser preferences", color = Muted)
+                Text("Current page: $currentTitle", color = Paper)
+                Text("Homepage: AZKTEK Browser", color = Paper)
+                Text("Downloads are saved using Android Download Manager.", color = Muted)
+            }
         }
     }
 }
