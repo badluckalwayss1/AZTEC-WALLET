@@ -78,8 +78,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class SearchProvider(val label: String) {
-    GOOGLE("Google"), BING("Bing"), DUCKDUCKGO("DuckDuckGo"), YAHOO("Yahoo!");
+private enum class SearchProvider(val label: String, val logo: Int) {
+    GOOGLE("Google", R.drawable.brand_google),
+    BING("Bing", R.drawable.brand_bing),
+    DUCKDUCKGO("DuckDuckGo", R.drawable.brand_duckduckgo),
+    YAHOO("Yahoo!", R.drawable.brand_yahoo);
     fun searchUrl(query: String) = when (this) {
         GOOGLE -> "https://www.google.com/search?q=${Uri.encode(query)}"
         BING -> "https://www.bing.com/search?q=${Uri.encode(query)}"
@@ -378,7 +381,11 @@ private fun AzktekHomeScreen(
             listOf(SearchProvider.GOOGLE, SearchProvider.BING, SearchProvider.DUCKDUCKGO, SearchProvider.YAHOO)
                 .forEach { engine ->
                     TextButton(onClick = { onProvider(engine); if (query.isNotBlank()) onSearch(query) }) {
-                        Text(engine.label, color = Gold, style = MaterialTheme.typography.labelMedium)
+                        Image(
+                            painter = painterResource(engine.logo),
+                            contentDescription = engine.label,
+                            modifier = Modifier.height(30.dp)
+                        )
                     }
                 }
         }
@@ -387,24 +394,27 @@ private fun AzktekHomeScreen(
             style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(8.dp))
         val shortcuts = listOf(
-            "▶ YouTube" to "https://www.youtube.com",
-            "f Facebook" to "https://www.facebook.com",
-            "𝕏 X" to "https://x.com",
-            "◎ Instagram" to "https://www.instagram.com",
-            "♪ TikTok" to "https://www.tiktok.com",
-            "a Amazon" to "https://www.amazon.com",
-            "W Wikipedia" to "https://www.wikipedia.org",
-            "◎ ChatGPT" to "https://chatgpt.com",
-            "◆ Binance" to "https://www.binance.com"
+            Triple("YouTube", R.drawable.brand_youtube, "https://www.youtube.com"),
+            Triple("Facebook", R.drawable.brand_facebook, "https://www.facebook.com"),
+            Triple("X", R.drawable.brand_x, "https://x.com"),
+            Triple("Instagram", R.drawable.brand_instagram, "https://www.instagram.com"),
+            Triple("TikTok", R.drawable.brand_tiktok, "https://www.tiktok.com"),
+            Triple("Amazon", R.drawable.brand_amazon, "https://www.amazon.com"),
+            Triple("Wikipedia", R.drawable.brand_wikipedia, "https://www.wikipedia.org"),
+            Triple("ChatGPT", R.drawable.brand_chatgpt, "https://chatgpt.com"),
+            Triple("Binance", R.drawable.brand_binance, "https://www.binance.com")
         )
         shortcuts.chunked(3).forEach { group ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                group.forEach { (label, url) ->
+                group.forEach { (label, logo, url) ->
                     Box(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp))
-                        .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                        .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
                         TextButton(onClick = { onOpen(url) }) {
-                            Text(label, color = Paper, style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1)
+                            Image(
+                                painter = painterResource(logo),
+                                contentDescription = label,
+                                modifier = Modifier.height(48.dp)
+                            )
                         }
                     }
                 }
