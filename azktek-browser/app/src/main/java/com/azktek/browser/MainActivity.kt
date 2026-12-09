@@ -3,6 +3,7 @@ package com.azktek.browser
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
@@ -16,6 +17,8 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
@@ -60,6 +63,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 private val Ink = Color(0xFF101010)
 private val Panel = Color(0xFF1D1D1D)
@@ -165,23 +169,43 @@ private fun AzktekBrowser() {
         try {
             val target = resolveAddress(raw, provider)
             address = target
+            val wasHome = homeVisible
             homeVisible = false
             if (isVideoUrl(target)) {
                 pendingUrl = null
                 videoUrl = target
+            } else if (wasHome || webView == null) {
+                pendingUrl = target
             } else {
-                // Home shortcuts must target the WebView that is created when the
-                // browser screen is shown. A previous WebView may be detached after
-                // returning home, so never send a home-screen click to that stale view.
-                if (homeVisible || webView == null) {
-                    pendingUrl = target
-                } else {
-                    webView?.loadUrl(target)
-                    pendingUrl = null
-                }
+                webView?.loadUrl(target)
+                pendingUrl = null
             }
         } catch (e: Exception) {
             pageTitle = e.message ?: "Unable to open address"
+        }
+    }
+
+    val voiceSearchLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+            if (!spoken.isNullOrBlank()) navigate(spoken)
+        }
+    }
+    fun startVoiceSearch() {
+        val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+            putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak to search AZKTEK")
+        }
+        try {
+            voiceSearchLauncher.launch(intent)
+        } catch (_: Exception) {
+            android.widget.Toast.makeText(context, "Voice search is not available on this device.", android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
@@ -197,7 +221,8 @@ private fun AzktekBrowser() {
             onSearch = { navigate(it) },
             onOpen = { navigate(it) },
             onAi = { showAi = true },
-            onProvider = { provider = it }
+            onProvider = { provider = it },
+            onVoiceSearch = { startVoiceSearch() }
         )
     } else {
     Column(Modifier.fillMaxSize().background(Ink).padding(horizontal = 12.dp, vertical = 10.dp)) {
@@ -215,6 +240,9 @@ private fun AzktekBrowser() {
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = Paper),
             singleLine = true, shape = RoundedCornerShape(16.dp),
             placeholder = { Text("Search or enter website", color = Muted) },
+            trailingIcon = {
+                TextButton(onClick = { startVoiceSearch() }) { Text("🎙", color = Gold) }
+            },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { navigate(address) })
         )
@@ -409,7 +437,8 @@ private fun AzktekHomeScreen(
     onSearch: (String) -> Unit,
     onOpen: (String) -> Unit,
     onAi: () -> Unit,
-    onProvider: (SearchProvider) -> Unit
+    onProvider: (SearchProvider) -> Unit,
+    onVoiceSearch: () -> Unit
 ) {
     val context = LocalContext.current
     Column(
@@ -437,8 +466,11 @@ private fun AzktekHomeScreen(
             singleLine = true, shape = RoundedCornerShape(28.dp),
             placeholder = { Text("Search or enter address…", color = Muted) },
             trailingIcon = {
-                TextButton(onClick = { if (query.isNotBlank()) onSearch(query) }) {
-                    Text("GO  →", color = Gold, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onVoiceSearch) { Text("🎙", color = Gold) }
+                    TextButton(onClick = { if (query.isNotBlank()) onSearch(query) }) {
+                        Text("GO  →", color = Gold, fontWeight = FontWeight.Bold)
+                    }
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
