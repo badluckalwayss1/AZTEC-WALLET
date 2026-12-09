@@ -356,6 +356,7 @@ private fun AzktekHomeScreen(
     onAi: () -> Unit,
     onProvider: (SearchProvider) -> Unit
 ) {
+    val context = LocalContext.current
     Column(
         Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 16.dp)
@@ -479,7 +480,9 @@ private fun AzktekHomeScreen(
         Row(Modifier.fillMaxWidth().background(Color(0xFF171717), RoundedCornerShape(16.dp))
             .padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             TextButton(onClick = {}) { Text("⌂  Home", color = Gold) }
-            TextButton(onClick = { onOpen("https://www.google.com") }) { Text("↓  Downloads", color = Paper) }
+            TextButton(onClick = {
+                context.startActivity(android.content.Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+            }) { Text("↓  Downloads", color = Paper) }
             TextButton(onClick = {}) { Text("▣  Bookmarks", color = Paper) }
             TextButton(onClick = {}) { Text("⚙  Settings", color = Paper) }
         }
