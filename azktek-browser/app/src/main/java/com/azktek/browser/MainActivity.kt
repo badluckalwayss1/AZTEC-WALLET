@@ -212,6 +212,7 @@ private fun AzktekBrowser() {
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = address, onValueChange = { address = it }, modifier = Modifier.fillMaxWidth(),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Paper),
             singleLine = true, shape = RoundedCornerShape(16.dp),
             placeholder = { Text("Search or enter website", color = Muted) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
@@ -432,6 +433,7 @@ private fun AzktekHomeScreen(
         OutlinedTextField(
             value = query, onValueChange = onQueryChange,
             modifier = Modifier.fillMaxWidth(),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Paper),
             singleLine = true, shape = RoundedCornerShape(28.dp),
             placeholder = { Text("Search or enter address…", color = Muted) },
             trailingIcon = {
