@@ -155,6 +155,7 @@ private fun AzktekBrowser() {
     var aiBusy by remember { mutableStateOf(false) }
     var aiError by remember { mutableStateOf("") }
     var videoUrl by remember { mutableStateOf<String?>(null) }
+    var showYoutubeDownloadInfo by remember { mutableStateOf(false) }
 
     fun updateNavigation(view: WebView?) {
         canGoBack = view?.canGoBack() == true
@@ -236,6 +237,23 @@ private fun AzktekBrowser() {
             TextButton(onClick = { videoUrl = webView?.url }) {
                 Text("Video", color = Gold)
             }
+            TextButton(onClick = {
+                val current = webView?.url.orEmpty()
+                val host = Uri.parse(current).host.orEmpty().lowercase()
+                if (host == "youtube.com" || host.endsWith(".youtube.com") ||
+                    host == "youtu.be" || host.endsWith(".youtu.be")) {
+                    showYoutubeDownloadInfo = true
+                } else if (isVideoUrl(current)) {
+                    try {
+                        enqueueDownload(context, current, webView?.settings?.userAgentString, null, null)
+                        android.widget.Toast.makeText(context, "Download started", android.widget.Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        android.widget.Toast.makeText(context, "Unable to start download", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                } else {
+                    android.widget.Toast.makeText(context, "Use the website's own download link, or open a direct video file.", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }) { Text("↓ Download", color = Gold) }
             if (loading) Text("Loading…", color = Muted)
         }
 
@@ -315,6 +333,30 @@ private fun AzktekBrowser() {
             webView?.apply { stopLoading(); webChromeClient = null; destroy() }
             webView = null
         }
+    }
+
+    if (showYoutubeDownloadInfo) {
+        AlertDialog(
+            onDismissRequest = { showYoutubeDownloadInfo = false },
+            containerColor = Panel,
+            title = { Text("YouTube downloads", color = Gold) },
+            text = {
+                Text(
+                    "For YouTube videos, use YouTube's official Download / offline feature when it is available for that video and account (some downloads require YouTube Premium). AZKTEK cannot extract or save arbitrary YouTube streams. You can still download direct video files and website-provided downloads when permitted.",
+                    color = Paper
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showYoutubeDownloadInfo = false
+                    val current = webView?.url ?: "https://www.youtube.com"
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(current)))
+                }) { Text("Open YouTube", color = Gold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showYoutubeDownloadInfo = false }) { Text("Close", color = Muted) }
+            }
+        )
     }
 
     if (showAi) {
