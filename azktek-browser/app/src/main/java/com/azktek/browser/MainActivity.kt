@@ -169,14 +169,14 @@ private fun AzktekBrowser() {
                 pendingUrl = null
                 videoUrl = target
             } else {
-                val currentView = webView
-                if (currentView != null) {
-                    currentView.loadUrl(target)
-                    pendingUrl = null
-                } else {
-                    // The WebView is created after the home screen leaves composition.
-                    // Keep the requested destination until AndroidView.factory can load it.
+                // Home shortcuts must target the WebView that is created when the
+                // browser screen is shown. A previous WebView may be detached after
+                // returning home, so never send a home-screen click to that stale view.
+                if (homeVisible || webView == null) {
                     pendingUrl = target
+                } else {
+                    webView?.loadUrl(target)
+                    pendingUrl = null
                 }
             }
         } catch (e: Exception) {
@@ -291,7 +291,18 @@ private fun AzktekBrowser() {
                         loadUrl(destination)
                     }
                 },
-                update = { webView = it }
+                update = {
+                    if (webView !== it) webView = it
+                    // If a navigation was requested while the WebView was being
+                    // recreated, deliver it here rather than falling back to Google.
+                    pendingUrl?.let { target ->
+                        if (it.url != target) it.loadUrl(target)
+                        pendingUrl = null
+                    }
+                },
+                onRelease = {
+                    if (webView === it) webView = null
+                }
             )
         }
         Text(pageTitle, color = Muted, style = MaterialTheme.typography.labelSmall,
