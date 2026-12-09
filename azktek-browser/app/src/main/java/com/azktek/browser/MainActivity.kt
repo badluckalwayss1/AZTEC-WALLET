@@ -256,6 +256,7 @@ private fun AzktekBrowser() {
                                 return scheme != "https" && scheme != "http"
                             }
                             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                                homeVisible = false
                                 loading = true
                                 if (!url.isNullOrBlank()) address = url
                             }
@@ -274,6 +275,7 @@ private fun AzktekBrowser() {
         }
         Text(pageTitle, color = Muted, style = MaterialTheme.typography.labelSmall,
             maxLines = 1, modifier = Modifier.padding(top = 5.dp))
+    }
     }
 
     DisposableEffect(Unit) {
