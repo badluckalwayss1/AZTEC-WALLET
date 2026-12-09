@@ -17,6 +17,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,6 +82,7 @@ private enum class SearchProvider(val label: String) {
         GOOGLE -> "https://www.google.com/search?q=${Uri.encode(query)}"
         BING -> "https://www.bing.com/search?q=${Uri.encode(query)}"
         DUCKDUCKGO -> "https://duckduckgo.com/?q=${Uri.encode(query)}"
+        YAHOO -> "https://search.yahoo.com/search?p=${Uri.encode(query)}"
     }
 }
 
@@ -132,6 +135,7 @@ private fun AzktekBrowser() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var address by remember { mutableStateOf("") }
+    var homeVisible by remember { mutableStateOf(true) }
     var provider by remember { mutableStateOf(SearchProvider.GOOGLE) }
     var providerMenu by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
@@ -154,6 +158,7 @@ private fun AzktekBrowser() {
         try {
             val target = resolveAddress(raw, provider)
             address = target
+            homeVisible = false
             if (isVideoUrl(target)) videoUrl = target else webView?.loadUrl(target)
         } catch (e: Exception) {
             pageTitle = e.message ?: "Unable to open address"
@@ -165,12 +170,23 @@ private fun AzktekBrowser() {
         else { webView?.goBack(); updateNavigation(webView) }
     }
 
+    if (homeVisible && videoUrl == null) {
+        AzktekHomeScreen(
+            query = address,
+            onQueryChange = { address = it },
+            onSearch = { navigate(it) },
+            onOpen = { navigate(it) },
+            onAi = { showAi = true },
+            onProvider = { provider = it }
+        )
+    } else {
     Column(Modifier.fillMaxSize().background(Ink).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("AZKTEK", color = Gold, fontWeight = FontWeight.ExtraBold,
                 style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.weight(1f))
             Text("BROWSER", color = Paper, fontWeight = FontWeight.Medium)
+            TextButton(onClick = { homeVisible = true; videoUrl = null }) { Text("⌂", color = Gold) }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { showAi = true }) { Text("✦ AI", color = Gold) }
         }
@@ -293,6 +309,142 @@ private fun AzktekBrowser() {
             },
             dismissButton = { TextButton(onClick = { showAi = false }) { Text("Close", color = Muted) } }
         )
+    }
+}
+
+
+@Composable
+private fun AzktekHomeScreen(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSearch: (String) -> Unit,
+    onOpen: (String) -> Unit,
+    onAi: () -> Unit,
+    onProvider: (SearchProvider) -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("♛", color = Gold, style = MaterialTheme.typography.headlineLarge)
+            Column(Modifier.padding(start = 10.dp)) {
+                Text("AZKTEK", color = Gold, fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.headlineMedium)
+                Text("BROWSER", color = Paper, fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.labelMedium)
+            }
+            Spacer(Modifier.weight(1f))
+            Text("◉", color = Gold, style = MaterialTheme.typography.headlineMedium)
+        }
+        Spacer(Modifier.height(22.dp))
+        Text("Browse Faster.", color = Paper, fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineMedium)
+        Text("Explore More.", color = Gold, fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(18.dp))
+        OutlinedTextField(
+            value = query, onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true, shape = RoundedCornerShape(28.dp),
+            placeholder = { Text("Search or enter address…", color = Muted) },
+            trailingIcon = {
+                TextButton(onClick = { if (query.isNotBlank()) onSearch(query) }) {
+                    Text("GO  →", color = Gold, fontWeight = FontWeight.Bold)
+                }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { if (query.isNotBlank()) onSearch(query) })
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            listOf(SearchProvider.GOOGLE, SearchProvider.BING, SearchProvider.DUCKDUCKGO, SearchProvider.YAHOO)
+                .forEach { engine ->
+                    TextButton(onClick = { onProvider(engine); if (query.isNotBlank()) onSearch(query) }) {
+                        Text(engine.label, color = Gold, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("QUICK ACCESS", color = Gold, fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLarge)
+        Spacer(Modifier.height(8.dp))
+        val shortcuts = listOf(
+            "▶ YouTube" to "https://www.youtube.com",
+            "f Facebook" to "https://www.facebook.com",
+            "𝕏 X" to "https://x.com",
+            "◎ Instagram" to "https://www.instagram.com",
+            "♪ TikTok" to "https://www.tiktok.com",
+            "a Amazon" to "https://www.amazon.com",
+            "W Wikipedia" to "https://www.wikipedia.org",
+            "◎ ChatGPT" to "https://chatgpt.com",
+            "◆ Binance" to "https://www.binance.com"
+        )
+        shortcuts.chunked(3).forEach { group ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                group.forEach { (label, url) ->
+                    Box(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp))
+                        .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                        TextButton(onClick = { onOpen(url) }) {
+                            Text(label, color = Paper, style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1)
+                        }
+                    }
+                }
+                repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
+            }
+            Spacer(Modifier.height(7.dp))
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().background(
+            Color(0xFF292113), RoundedCornerShape(18.dp)).padding(16.dp)) {
+            Column {
+                Text("✦  AZKTEK AI ASSISTANT", color = Gold, fontWeight = FontWeight.Bold)
+                Text("Ask anything. Get instant answers.", color = Paper,
+                    style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onAi) { Text("CHAT NOW  →", color = Gold, fontWeight = FontWeight.Bold) }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("🔥  Trending Now", color = Paper, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(Modifier.height(8.dp))
+        listOf("Bitcoin Price", "Crypto News", "Tech News", "AI Tools", "Live Football", "Movie News")
+            .chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { term ->
+                        Box(Modifier.weight(1f).background(Panel, RoundedCornerShape(24.dp))
+                            .padding(horizontal = 8.dp, vertical = 4.dp)) {
+                            TextButton(onClick = { onSearch(term) }) {
+                                Text("⌕  $term", color = Paper, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        Spacer(Modifier.height(18.dp))
+        Text("◷  Recent History", color = Paper, fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+            TextButton(onClick = { onOpen("https://www.google.com") }) {
+                Column {
+                    Text("Google", color = Paper, fontWeight = FontWeight.SemiBold)
+                    Text("https://www.google.com", color = Muted,
+                        style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth().background(Color(0xFF171717), RoundedCornerShape(16.dp))
+            .padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton(onClick = {}) { Text("⌂  Home", color = Gold) }
+            TextButton(onClick = { onOpen("https://www.google.com") }) { Text("↓  Downloads", color = Paper) }
+            TextButton(onClick = {}) { Text("▣  Bookmarks", color = Paper) }
+            TextButton(onClick = {}) { Text("⚙  Settings", color = Paper) }
+        }
     }
 }
 
