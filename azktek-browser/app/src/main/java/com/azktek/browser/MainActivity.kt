@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class SearchProvider(val label: String) {
-    GOOGLE("Google"), BING("Bing"), DUCKDUCKGO("DuckDuckGo");
+    GOOGLE("Google"), BING("Bing"), DUCKDUCKGO("DuckDuckGo"), YAHOO("Yahoo!");
     fun searchUrl(query: String) = when (this) {
         GOOGLE -> "https://www.google.com/search?q=${Uri.encode(query)}"
         BING -> "https://www.bing.com/search?q=${Uri.encode(query)}"
