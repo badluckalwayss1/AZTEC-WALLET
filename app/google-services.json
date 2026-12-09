@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "833550677351",
+    "project_id": "azktek-crypto-bb52d",
+    "storage_bucket": "azktek-crypto-bb52d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:833550677351:android:15f5c4a361eb1c79066bc2",
+        "android_client_info": {
+          "package_name": "com.aztek.crypto"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzYjbgetFBexbnGQohPvKZJ9iyu6omWYw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
