@@ -206,7 +206,6 @@ private fun AzktekBrowser() {
                 style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.weight(1f))
             Text("BROWSER", color = Paper, fontWeight = FontWeight.Medium)
-            TextButton(onClick = { homeVisible = true; videoUrl = null }) { Text("⌂", color = Gold) }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { showAi = true }) { Text("✦ AI", color = Gold) }
         }
@@ -325,6 +324,19 @@ private fun AzktekBrowser() {
         }
         Text(pageTitle, color = Muted, style = MaterialTheme.typography.labelSmall,
             maxLines = 1, modifier = Modifier.padding(top = 5.dp))
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xFF171717), RoundedCornerShape(16.dp))
+                .padding(vertical = 5.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = { homeVisible = true; videoUrl = null }) {
+                Text("⌂  Home", color = Gold)
+            }
+            TextButton(onClick = {
+                context.startActivity(android.content.Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+            }) { Text("↓  Downloads", color = Paper) }
+        }
     }
     }
 
