@@ -43,10 +43,10 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
-private val Ink = Color(0xFF0B0E11)
-private val Panel = Color(0xFF181A20)
-private val Muted = Color(0xFF848E9C)
-private val Gold = Color(0xFFF0B90B)
+private val Ink = Color(0xFF08090C)
+private val Panel = Color(0xFF14161C)
+private val Muted = Color(0xFF9297A2)
+private val Gold = Color(0xFFDDB85B)
 private val Green = Color(0xFF0ECB81)
 private val Red = Color(0xFFF6465D)
 
@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
                 Text("AZKTEK", color = Gold, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black)
                 Text("CRYPTO", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("Your crypto market, at a glance", color = Muted)
+                Text("THE DIGITAL ASSET EXCHANGE", color = Gold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(24.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf("Sign in", "Sign up").forEach { mode ->
@@ -338,7 +338,7 @@ class MainActivity : ComponentActivity() {
                 Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
                     when (page) {
                         "Home" -> {
-                            Text("Overview", color = Muted, style = MaterialTheme.typography.labelLarge)
+                            Text("YOUR EXCHANGE", color = Gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             Card(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
                                 Column(Modifier.padding(18.dp)) {
                                     Text("Estimated balance", color = Muted)
@@ -380,7 +380,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
-                            Text("Market trends", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("TOP MARKETS", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             MarketList(coins.take(6), money, onSelect = { selected = it; page = "Trade" })
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 OutlinedButton(onClick = { page = "P2P" }, modifier = Modifier.weight(1f)) { Text("P2P trading") }
@@ -390,7 +390,7 @@ class MainActivity : ComponentActivity() {
                             if (coins.isEmpty() && loading) Text("Loading live market data…", color = Muted)
                         }
                         "Trade" -> {
-                            Text("Trade", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("SPOT TRADING", color = Gold, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             if (activeCoin != null) {
                                 Card(Modifier.fillMaxWidth().padding(top = 10.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
                                     Column(Modifier.padding(16.dp)) {
@@ -416,7 +416,7 @@ class MainActivity : ComponentActivity() {
                         }
                         "P2P" -> {
                             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-                            Text("P2P Marketplace", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("P2P MARKETPLACE", color = Gold, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text("Peer-to-peer offers • preview listings only", color = Muted, style = MaterialTheme.typography.bodySmall)
                             Spacer(Modifier.height(12.dp))
                             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel)) {
@@ -481,7 +481,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         "Wallet" -> {
-                            Text("Wallet", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("MY WALLET", color = Gold, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
                                 Column(Modifier.padding(16.dp)) {
                                     Text("Spot wallet", color = Muted)
